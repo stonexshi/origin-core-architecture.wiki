@@ -1,143 +1,27 @@
-The Caching & Optimization Model in Origin-Core defines how performance improvements are implemented without introducing global state, unpredictable behavior, or cross-Universe interference. Unlike traditional frameworks that include baked-in caching layers, Origin-Core treats caching as an optional, explicit, and strictly controlled tool. This ensures that performance enhancements never compromise architectural clarity or system integrity.
+# Origin-Core — Chapter 12: Caching & Optimization Model
 
-Step 1: No Global Caches
-Origin-Core does not provide:
-- global cache services,
-- memory-resident registries,
-- autoloaded cache containers,
-- implicit query or ORM caching.
+The Caching & Optimization Model defines how Origin-Core maintains consistent performance across Universes while minimizing redundant computation and ensuring deterministic behavior. Caching is not treated as an optional enhancement but as a structural component that stabilizes system throughput, reduces latency, and protects the architecture from performance regressions. The model emphasizes predictability, immutability, and safety, ensuring that cached results never compromise correctness or break modular independence.
 
-This rule prevents accidental staleness, data leaks, and timing-based inconsistencies across Universes.
+Caching in Origin-Core follows a layered strategy. Each layer serves a distinct function and respects strict boundaries: in-memory runtime caching for single-request optimizations, filesystem caching for persistent computation results, database-level caching for heavy reads, and module-specific caches for deterministic reuse of algorithmic outputs. These layers exist independently but operate through consistent interfaces. No component may directly manipulate another layer’s internals, preventing cross-contamination and ensuring that caching remains transparent and debuggable.
 
-Step 2: Explicit Local Caching Only
-Caching may only occur:
-- inside a Page,
-- inside a pure shared component,
-- inside a single request lifecycle,
-- or inside controlled storage with explicit keys.
+Runtime caching provides micro-optimizations that accelerate repeated operations within the same request. Examples include configuration lookups, localization key resolutions, repeated access to shared components, and deterministic computations reused by Modules or Universes. Runtime caches are ephemeral and never persist across requests, ensuring that each request remains isolated and reproducible. This avoids stale-state problems and prevents developers from introducing hidden dependencies.
 
-Example: simple in-memory memoization within a Page:
+Filesystem caching handles medium-to-long-term computed data that is expensive to regenerate. This includes compiled routing tables, cached layout fragments, city pools, lookup maps, numeric tables, and serialized environment datasets. Filesystem caches are immutable snapshots of computed results. They can be safely deleted without impacting correctness, as the system automatically regenerates them when missing. This design ensures resilience while offering significant performance gains for intensive initialization tasks.
 
-static $local = [];
-if (!isset($local[$id])) {
-    $local[$id] = expensive_computation($id);
-}
-$result = $local[$id];
+Database caching focuses on reducing load from frequently-read tables. Instead of recalculating complex queries or aggregations, Origin-Core may store precomputed values or maintain auxiliary tables that speed up read-heavy scenarios. The system does not rely on ad hoc caching within business logic. Instead, Modules adhere to well-defined patterns: repository queries may use cache-aware lookups, and periodic refresh processes maintain consistency. This ensures that database caching remains predictable, maintainable, and aligned with the broader architecture.
 
-This cache remains isolated, predictable, and fully contained.
+Module-specific caching enables heavily used Modules to optimize their internal pipelines without leaking implementation details. For example, environment classification may cache network-type lookups, VPN flag evaluations, or risk-score rule trees. Track-link Modules may cache token metadata, constraint sets, or map fragments. Phone-anchor Modules may cache prefix maps, geographic mappings, or rule-based match results. These caches act as stable accelerators that maintain algorithmic consistency while reducing repeated computation.
 
-Step 3: File-Based Micro-Caching (Optional)
-For deterministic data that rarely changes, Pages may use file-based micro-caches:
+The model enforces cache determinism. Cached values must always equal the results that would have been produced by fresh computation. If a value depends on time, randomness, or user identity, it cannot be cached unless tightly scoped. This constraint prevents non-deterministic behavior, race conditions, or data inconsistencies. All caches must pass a reproducibility condition: a system run without caches must behave identically to a system with caches enabled. This ensures correctness under all circumstances.
 
-$cacheFile = "/tmp/cache_user_{$id}.json";
-if (is_file($cacheFile)) {
-    return json_decode(file_get_contents($cacheFile), true);
-}
+The Caching & Optimization Model also establishes strict invalidation rules. Every cache must define its regeneration conditions, expiration logic, and invalidation triggers. Runtime caches reset per request. Filesystem caches regenerate on file deletion or version mismatch. Database caches refresh through scheduled processes or rule-based triggers. Module caches provide explicit invalidation paths to avoid stale or corrupted entries. Invalidation is always deterministic and never left to arbitrary time-based heuristics.
 
-$data = compute_user_data($id);
-file_put_contents($cacheFile, json_encode($data));
-return $data;
+Memory safety plays a critical role. Cache entries must not store heavy or unbounded data structures that could grow indefinitely. The system imposes size limits, safe serialization rules, and protective guards to ensure that caches cannot overload memory or degrade performance. If a cache reaches a safety threshold, the model requires truncation or block-level invalidation, preserving operational stability in all environments.
 
-Rules:
-- Files must be sandboxed per-Universe.
-- Sensitive data must never appear in cache files.
-- Cache invalidation must be intentional.
+The optimization aspect extends beyond caching. Origin-Core uses lightweight pipelines, pure functions in Shared Components, minimized global state, efficient routing models, stateless processing flows, and reduced cross-module dependencies. These design choices ensure that computation remains cheap even without caching. Caching acts as an amplifier, not a crutch, allowing the system to scale without introducing fragility.
 
-Step 4: Pure Shared Component Optimization
-Shared components in /core/components/ remain stateless, but they may include local static memoization to reduce repeated computation:
+The model also supports adaptive optimization. Environments may choose different caching strategies based on deployment scale, hardware resources, or operational constraints. Development mode may disable persistent caches to ensure real-time feedback during iteration. Staging environments may enable selective caches to simulate production performance profiles. Production environments enable full multi-layer caching to maintain peak throughput. This adaptability ensures a clean separation between development agility and production stability.
 
-function geo_fast(float $a): float {
-    static $memo = [];
-    if (isset($memo[$a])) return $memo[$a];
-    return $memo[$a] = sin($a);
-}
+Observability integrates directly into the caching layer. Cache diagnostics provide metadata on hit rates, regeneration events, invalidations, and version mismatches. These diagnostics feed into monitoring systems to identify performance bottlenecks, misconfigured caches, or inefficiencies in module pipelines. Developers gain visibility into how each layer contributes to overall system performance and can iterate on optimization strategies with precision.
 
-This preserves purity while reducing runtime cost for repeated calls.
-
-Step 5: Header-Level Optimization
-Pages may instruct clients or CDNs to cache static data via headers:
-
-header("Cache-Control: max-age=3600");
-
-Layouts may also include:
-- static asset versioning,
-- hashed filenames,
-- long-term caching policies for CSS/JS.
-
-Step 6: No Server-Side Session Caching
-Session data is not cached at the application level. Each request resolves session state from the session backend (files, Redis, etc.). This prevents session desynchronization and unpredictable behavior in multi-server deployments.
-
-Step 7: No Query Caching by Default
-Origin-Core does not implement automatic SQL caching. Pages must explicitly choose when to optimize repeated queries. Example:
-
-$stmt = $pdo->prepare("SELECT ...");
-$stmt->execute();
-
-If caching is needed, Pages explicitly decide:
-
-function query_with_cache(PDO $pdo, string $sql, array $params): array {
-    $key = md5($sql . json_encode($params));
-    $file = "/tmp/sql_{$key}.json";
-
-    if (is_file($file)) {
-        return json_decode(file_get_contents($file), true);
-    }
-
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-    $result = $stmt->fetchAll();
-
-    file_put_contents($file, json_encode($result));
-    return $result;
-}
-
-This avoids hidden query staleness.
-
-Step 8: Client-Side Rendering Optimization
-Because Origin-Core generates stable HTML structures, client-side optimization is naturally achieved through:
-- browser caching,
-- persistent assets,
-- minimized DOM diffs,
-- predictable layout placement.
-
-No runtime JavaScript framework is required.
-
-Step 9: Avoid Over-Caching
-Caching is allowed but must be justified. Over-caching can cause:
-- stale data,
-- inconsistent state,
-- debugging complexity,
-- race conditions.
-
-Pages should benchmark expensive operations before adding caches.
-
-Step 10: Clear Cache Boundaries
-Caches must follow these boundaries:
-
-- A cache belongs to one Universe.
-- A cache belongs to one context.
-- A cache belongs to one data domain.
-- A cache must never leak across Universes.
-
-No shared global cache pool is permitted.
-
-Step 11: Performance-Safe Indexing Strategy
-Database optimization is achieved through SQL techniques instead of ORM magic:
-- proper indexing,
-- pagination strategies,
-- selective JOIN usage,
-- avoiding N+1 patterns through explicit queries.
-
-Origin-Core avoids hiding these details behind abstraction layers.
-
-Step 12: Deployment-Level Optimization
-Origin-Core supports external caching layers *outside the framework*, such as:
-- CDN caching,
-- reverse proxies,
-- opcode caching (OPcache),
-- HTTP caching layers.
-
-Because Origin-Core is stateless, horizontal scaling with caching layers is naturally safe and predictable.
-
-Final Summary
-The Caching & Optimization Model in Origin-Core prioritizes architectural simplicity, clarity, and stability. Caching is optional, explicit, isolated, and fully controlled by the developer. No hidden behavior exists. By enforcing strict boundaries, Origin-Core avoids staleness, cross-Universe contamination, and unpredictable side effects, enabling clean performance optimization across all deployment environments.
+Through deterministic caching rules, strict invalidation, layered optimization, and environment-aware policies, the Caching & Optimization Model ensures that Origin-Core maintains high performance without sacrificing correctness, predictability, or architectural integrity. It provides a robust foundation that scales with complexity, supports multi-universe workloads, and enables long-term maintainability across evolving deployment environments.
