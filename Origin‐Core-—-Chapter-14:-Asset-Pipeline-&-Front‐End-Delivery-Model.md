@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 14: Asset Pipeline & Front-End Delivery Model
-
 The Asset Pipeline & Front-End Delivery Model defines how static assets are compiled, versioned, delivered, and invalidated across all environments. Assets include stylesheets, scripts, images, fonts, and precompiled layout fragments. The pipeline produces deterministic outputs from deterministic inputs; no asset may depend on runtime state, environment variables, or non-reproducible transformations.
 
 Assets are immutable once built. Each asset is assigned a content-based hash identifier. The hash must change only when the asset content changes. Clients must request assets through hash-based URLs, ensuring that cache invalidation is driven exclusively by content changes and not by time-based heuristics. Assets cannot be served without hashes in production environments.
