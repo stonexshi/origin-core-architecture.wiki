@@ -13,3 +13,8 @@ Logs are transport-neutral. The file writer is the default backend, but the arch
 Logging does not provide analytics. No metric aggregation, sampling, or behavioral inference is permitted in this subsystem. Logs may be consumed by external tools to build analytical layers, but logging does not perform or expose such functionality.
 
 The subsystem must guarantee stable formatting, deterministic behavior, and zero-side effects across all environments. Logs must remain readable, parseable, and machine-consumable at all stages of system growth. The logging architecture is treated as immutable infrastructure and cannot be bypassed by Universe-level code.
+
+
+**Previous:** [Origin-Core — Chapter 9: Layout System](./Origin-Core-Chapter-9-Layout-System)  
+**Next:** [Origin-Core — Chapter 11: Configuration & Environment Model](./Origin-Core-Chapter-11-Configuration-&-Environment-Model)
+
