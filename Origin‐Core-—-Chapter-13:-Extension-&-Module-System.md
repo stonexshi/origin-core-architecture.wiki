@@ -1,130 +1,21 @@
-The Extension & Module System defines how Origin-Core supports additional features, Universes, and reusable logic without modifying the framework core. This model ensures that developers can extend functionality in a controlled, isolated, and predictable manner while preserving the architectural guarantees of Universe boundaries, stateless execution, and pure rendering flows.
+The Extension & Module System defines the mechanism for attaching optional functionality to Origin-Core without modifying the core architecture. Modules operate as isolated execution units with deterministic inputs, deterministic outputs, and no shared mutable state. Extensions provide additional logic layers that may wrap or augment module behavior while preserving the integrity of the execution pipeline.
 
-Step 1: Strict Core/Extension Separation
-The /core directory contains the immutable foundation of the framework. Developers must never modify core files to add features. Instead, new functionality is implemented as external modules stored under:
+Modules reside in dedicated directories and expose a single entry interface. Module entrypoints must receive validated, normalized input structures and return deterministic result structures. Modules cannot access global variables, environment mutators, or non-deterministic functions unless wrapped inside deterministic abstractions. Modules cannot perform direct output rendering, session manipulation, or layout modification.
 
-/modules/feature_x/
-/modules/feature_y/
+Module composition follows strict layering. A module may call Shared Components but cannot call Universes, Pages, Layouts, or other modules. Inter-module communication must occur through explicit adapters defined in the core. A module cannot discover or load other modules dynamically. Registration occurs at bootstrap through static configuration maps. Removing a module must not break system routing or core execution.
 
-or created as new Universes:
+Extensions operate as attachable execution hooks. An extension may wrap a module call, intercept request metadata, or inject additional deterministic processing. Extensions cannot modify module input or output formats, only transform through stable, type-safe overlays. Extensions cannot introduce side effects or depend on external state. Extensions must declare their scope: before module execution, after module execution, or full replacement mode. Scope must remain static for the lifetime of the deployment.
 
-/universe/shop/
-/universe/track/
-/universe/admin/
+Module configuration is immutable. Each module defines its own configuration namespace. Configuration values undergo strict type-checking during bootstrap. Modules cannot modify their configuration during runtime. Configuration mismatches result in deterministic bootstrap failure.
 
-This separation ensures forward compatibility and safe upgrades.
+Module initialization is isolated. Modules do not run constructors, stateful initializers, or dynamic boot sequences. All initialization must be static and idempotent. Modules may load static data snapshots from filesystem caches only if the cache layer guarantees deterministic regeneration. Non-deterministic initialization is prohibited.
 
-Step 2: Module Structure
-A module follows a predictable layout:
+Error handling within a module is local. A module must capture internal errors and return structured error objects. Modules cannot throw uncaught exceptions or rely on global error handlers. Core logic translates module errors into system-level structured logs. Module failures must not terminate request flow unless explicitly configured by environment policies.
 
-/modules/payment/init.php
-/modules/payment/pages/...
-/modules/payment/components/...
-/modules/payment/config.php
+Performance behavior is bounded. Modules must operate within defined time and memory constraints. Long-running operations must be chunked or cached. Modules cannot spawn background tasks or open network sockets. CPU-bound algorithms must remain predictable and independent of user-controlled inputs.
 
-Each module may define:
-- its own Pages
-- its own shared components
-- its own configuration
-- its own assets
-- its own initialization logic
+Module versioning is explicit. Module public APIs are versioned independently of Origin-Core. Backward-incompatible changes require incrementing module API version identifiers. Core logic maps module versions to compatibility rules. Modules must remain operational across system upgrades unless explicitly marked as deprecated.
 
-Modules cannot override core behavior unless explicitly allowed.
+Extension behavior must not break determinism. Extensions cannot record timestamps, random identifiers, or environment-specific fields unless encapsulated in stable structures. Extensions cannot introduce hidden dependencies. Removing an extension must not alter the functional correctness of module execution.
 
-Step 3: Initialization via init.php
-A module can register itself using a simple init file:
-
-return [
-    'routes' =&gt; [
-        '/pay' =&gt; 'payment/payment_page',
-    ],
-    'components' =&gt; [
-        'payment' =&gt; __DIR__ . '/components/payment.php',
-    ],
-];
-
-Origin-Core loads init.php files during bootstrap, merging module routes and components into the system.
-
-Step 4: Module Routing Rules
-Modules contribute Pages but cannot override existing core routes. If a module attempts to redefine a core Page, the framework rejects it:
-
-if (isset($routes[$newRoute])) {
-    throw new RuntimeException("Route conflict with core: " . $newRoute);
-}
-
-This preserves routing safety and prevents malicious overrides.
-
-Step 5: Component Registration
-Modules may expose pure components. These components follow the same purity rules as core components:
-
-function module_payment_create_invoice(array $data): array {
-    // compute without global state
-}
-
-They are loaded under namespaced identifiers to avoid collisions.
-
-Step 6: Universe-Compatible Extensions
-Modules may introduce new Universes, each with isolated Pages and config. For example:
-
-/universe/analytics/
-/universe/support/
-
-Each new Universe behaves like a native first-class part of Origin-Core but cannot interfere with other Universes.
-
-Step 7: Asset Isolation
-Modules may provide CSS and JS under:
-
-/modules/payment/assets/payment.css
-/modules/payment/assets/payment.js
-
-Layouts may load module assets explicitly, but modules cannot inject assets globally or automatically. All asset inclusion must be intentional.
-
-Step 8: Security Boundaries
-Modules cannot:
-- read core internal variables,
-- override core error handling,
-- modify core security settings,
-- access Universe internals,
-- alter configuration at runtime,
-- register arbitrary global handlers.
-
-This prevents security breaches caused by third-party addon code.
-
-Step 9: Optional Feature Flags
-Modules may use environment flags to enable or disable features safely:
-
-if (core_env('FEATURE_PAYMENT')) {
-    load_module('payment');
-}
-
-Feature flags must be evaluated only at bootstrap, ensuring consistent behavior across the entire request lifecycle.
-
-Step 10: Upgradable Module Design
-Modules must be:
-- stateless,
-- configuration-driven,
-- versioned independently,
-- deployable without affecting core functionality.
-
-This allows future updates without breaking existing applications.
-
-Step 11: Extension Points
-Origin-Core exposes extension points:
-
-- route registration
-- component registration
-- Universe creation
-- layout overrides (namespaced)
-- module-level config injection
-
-Extensions hook into these points but cannot exceed them.
-
-Step 12: Dependency Isolation
-Modules cannot depend on each other implicitly. If dependencies exist, they must be declared explicitly in the module init:
-
-'depends' =&gt; ['payment', 'currency'],
-
-The framework ensures dependencies are loaded safely and without cycles.
-
-Final Summary
-The Extension & Module System in Origin-Core enables developers to add new features, Universes, components, and logic without modifying the core. Extensions remain isolated, deterministic, and predictable, preserving the stability and security of the platform. Module registration follows strict boundaries, explicit initialization rules, and clear routing and component constraints. This architecture allows the system to grow without sacrificing clarity or maintainability.
+The Extension & Module System ensures that optional capabilities integrate into Origin-Core without affecting core invariants. All module interactions follow deterministic execution rules, stable input-output schemas, and strict isolation boundaries. Extensions provide controlled augmentation without altering system behavior or degrading architectural stability.
