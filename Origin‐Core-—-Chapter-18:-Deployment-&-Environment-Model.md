@@ -23,3 +23,8 @@ Deployment integrity checks are mandatory. Deployment activation must verify che
 Extended deployment logging must record node identity, environment identity, artifact hashes, overlay identifiers, bootstrap outputs, migration outputs, and activation timestamps. Logging must exclude secrets and internal OS-level identifiers. Logs must remain machine-parseable for cluster-level inspection.
 
 The extended Deployment & Environment Model ensures Origin-Core remains stable under distributed deployment, rolling updates, multi-domain hosting, and multi-version pipelines. All deployment operations must preserve deterministic behavior, static configuration identity, reproducible artifacts, and strict environment isolation. No subsystem may introduce nondeterministic behavior into distributed deployment workflows.
+
+
+**Previous:** [Origin-Core — Chapter 17: Module Integration Model](./Origin-Core-Chapter-17-Module-Integration-Model)  
+**Next:** [Origin-Core — Chapter 19: Testing & Validation Model](./Origin-Core-Chapter-19-Testing-&-Validation-Model)
+
