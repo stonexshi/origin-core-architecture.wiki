@@ -1,20 +1,63 @@
-The Request Flow in Origin-Core describes the complete journey of an incoming HTTP request from the moment it enters the system until the final HTML or JSON response is delivered back to the client. This flow is intentionally minimalistic, deterministic, and framework-independent, ensuring that every Universe behaves predictably while remaining fully isolated. The core principle is that the Request Flow never performs work on behalf of Universes; it only coordinates routing, security checks, loading of the appropriate Page, and invoking the correct Layout. Because Universes are isolated execution environments, the flow ensures no leakage of logic or resources across them.
+The Request Flow defines the full lifecycle of an incoming HTTP request inside Origin-Core, ensuring that routing, security, execution, and rendering occur in a deterministic and isolated sequence. Each step is intentionally minimal and strictly ordered so that Universes cannot interfere with one another and so that Pages operate inside a predictable execution boundary. The Request Flow never performs computation on behalf of Universes; it only coordinates the pipeline and delegates logic to the correct components.
 
-When a request reaches Origin-Core, the system begins by performing a minimal bootstrap. This includes loading low-level configuration, establishing the execution environment, preparing security settings, initializing essential libraries, and binding shared components. No Universe-specific code is executed at this point. The bootstrap layer prepares only the universal runtime, allowing the request to proceed safely and consistently regardless of which Universe it eventually targets.
+1. Bootstrap Phase
+When a request reaches Origin-Core, the system begins with a lightweight bootstrap stage. This includes loading configuration values, initializing essential utilities, setting up autoloading, defining global security policies, preparing shared components, and establishing a clean execution environment. No Universe-specific code executes at this stage. The bootstrap ensures that every subsequent operation occurs inside a controlled, sanitized environment.
 
-After bootstrap, the request moves into routing. Origin-Core uses a deterministic router that resolves the intended Page based on URI patterns, HTTP method, and Universe context. The router must not contain business logic; it merely maps the request to a Page entry point. Each Page exists within a single Universe and cannot interfere with another. Routing never executes a Page directly; instead, it identifies which Page class or file should be invoked. It also reads any routing metadata necessary to determine whether authentication, permissions, or pre-conditions must be applied before Page execution.
+2. Routing Resolution
+After bootstrap, the request enters the routing layer. The router resolves which Page should handle the request by matching URI patterns, HTTP method, and Universe context. Routing is deterministic and contains no business logic. It does not execute Pages; it only identifies them. The router ensures that every Page belongs to the Universe resolved for the current request and prevents cross-Universe access. If no matching Page exists, routing forwards the request to the error-handling flow.
 
-Before a Page is allowed to run, the system performs its security checks. These include session validation, CSRF protection for state-changing requests, rate limiting, and any Universe-level access rules. If the request fails these checks, the flow stops immediately and forwards execution to the appropriate error handler or error layout. The security layer is intentionally strict, rejecting malformed input or unauthorized access before the Page has a chance to execute. This ensures that the Page environment remains clean, predictable, and protected from attack vectors.
+A simplistic conceptual example of routing resolution might resemble:
 
-Once security validation passes, the Page is instantiated and begins its execution phase. A Page is responsible for performing logic, loading necessary data, validating input, processing forms, and preparing the content that will ultimately be displayed. Pages should not construct full HTML documents; they should return only the content fragment along with the name of the layout to use and any sanitized context values. Because Pages operate on a per-request basis and never store internal state, their behavior is stateless, pure, and easy to reason about. Pages also have no access to the routing layer, ensuring a one-directional flow.
+    $route = $router->resolve($request);
+    if (!$route->valid()) {
+        return use_layout('error', '<p>Not Found</p>', ['title' => '404']);
+    }
+    $pageClass = $route->page;
 
-After the Page finishes execution, it returns its output to the renderer. The renderer is a small but critical mechanism that takes the Page’s content fragment and its selected layout name and invokes the Layout System. The renderer does not interpret content; it simply coordinates between the Page and the Layout. If the Page indicates that it should return a JSON response instead of HTML, the renderer bypasses the Layout System entirely. This allows APIs and AJAX responses to coexist naturally within the same architecture.
+Routing produces a Page entry point but never interacts with data sources or computation.
 
-The Layout System then takes over, wrapping the Page’s content into a full HTML document. It applies global assets, metadata, navigation structure, and theme settings. Because Layouts are strictly presentation-only, the render stage does not allow execution of business logic or direct access to request globals. Layouts simply take the content fragment and produce a complete, sanitized output document.
+3. Security Validation
+Before a Page is invoked, the Request Flow applies a strict security layer. This includes session validation, CSRF checks for state-changing requests, method validation, rate limiting, authentication requirements, and any Universe-level access policies. If the request fails any validation requirement, the system stops immediately and transfers control to the error pipeline. This step ensures that Pages always run inside a clean and safe environment free from malformed or unauthorized input.
 
-Once rendering is complete, the Request Flow enters its final stage: response delivery. Before the output is written to the client, the system may apply output-level security measures such as headers for cache control, security policies, MIME type validation, and compression. The output is then sent through the HTTP layer and returned to the requester. At this point, the request lifecycle is fully complete, and no further processing occurs.
+4. Page Execution
+Once routing and security succeed, the system instantiates and executes the target Page. A Page performs logic, loads required data, validates input, processes forms, and prepares the content fragment. Pages do not produce full HTML documents; they return only a content string, a layout name, and a sanitized context array. Page execution remains stateless: no global state is shared between requests, and Pages cannot reach into other Universes. A Page may also indicate that it wants to return JSON instead of HTML.
 
-Across the entire flow, a core invariant is maintained: routing leads to Pages, Pages lead to rendering, and rendering leads to Layouts. No layer performs the role of another, and no shortcuts exist that bypass these boundaries. This strict pipeline ensures clarity in debugging, consistency across Universes, and predictable behavior regardless of application scale. Each step is intentionally simple, allowing developers to understand the flow at a glance while still benefiting from strong architectural guarantees.
+A conceptual Page return example:
 
-In summary, the Request Flow in Origin-Core is designed to be minimal, deterministic, and deeply protective of separation between concerns. It ensures that a request moves through bootstrap, routing, security validation, Page execution, rendering, and final delivery in a controlled and fully isolated manner. By maintaining this rigid structure, Origin-Core delivers reliability, security, and architectural clarity, enabling Universes to operate independently without interference and allowing the system to scale cleanly across different types of applications.
-```
+    return [
+        'layout' => 'base',
+        'html'   => $content,
+        'ctx'    => ['title' => 'Dashboard', 'lang' => 'en']
+    ];
+
+Page execution ends immediately after returning these values.
+
+5. Renderer Coordination
+The renderer bridges Pages with the Layout System. It receives the content fragment, layout name, and context array from the Page and invokes use_layout(). The renderer does not interpret logic or modify content; it only coordinates the rendering process. If the Page specifies a JSON response, the renderer bypasses Layouts entirely and outputs JSON.
+
+A simplified conceptual renderer:
+
+    if ($pageOutput['layout'] === 'json') {
+        header('Content-Type: application/json');
+        echo json_encode($pageOutput['data']);
+    } else {
+        echo use_layout($pageOutput['layout'], $pageOutput['html'], $pageOutput['ctx']);
+    }
+
+The renderer respects the principle of strict responsibility boundaries.
+
+6. Layout Rendering
+The Layout System receives the HTML fragment and wraps it in a complete HTML document. Layouts apply metadata, global assets, shared navigation, headers, footers, accessibility attributes, and theming. Layouts do not read request globals, perform computation, embed business logic, or access sensitive information. Their sole responsibility is pure rendering.
+
+Layouts act as the final step before sending output to the client. Pages cannot override layout rules, preventing accidental leakage of internal logic or system details.
+
+7. Response Delivery
+After the Layout produces the final HTML document, the system applies output-stage security steps such as setting security headers, validating content-type, enabling compression, enforcing caching rules, and ensuring safe transport. The response is then written to the client. No further processing occurs after this stage, and the request lifecycle is considered complete.
+
+8. Failure Handling
+At any stage—routing, security, execution, or rendering—the Request Flow may detect an error. In such cases, the system does not propagate raw exceptions or stack traces. Instead, the flow redirects control to the error-handling pipeline, which uses dedicated error layouts to provide minimal, safe responses. Even catastrophic failures trigger sanitized fallback rendering, ensuring predictable behavior under all conditions.
+
+9. Invariant Flow Structure
+The Request Flow enforces a strict invariant: routing leads to Pages, Pages lead to rendering, and rendering leads to Layouts. No layer performs the role of another, and no shortcuts bypass these boundaries. This ensures unchanged behavior across Universes, protects architectural integrity, and allows developers to understand system behavior at a glance.
+
+The Request Flow, through its deterministic sequence and layered isolation, forms the backbone of Origin-Core’s runtime execution model. By cleanly separating routing, security, logic execution, rendering, and delivery, the system provides strong guarantees of stability, predictability, and safety across all Universes.
