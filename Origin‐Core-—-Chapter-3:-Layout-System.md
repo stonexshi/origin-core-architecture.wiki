@@ -1,6 +1,3 @@
-```text
-# Origin-Core — Chapter 3: Layout System
-
 The Layout System is responsible for rendering the final HTML output of a Page in Origin-Core.  
 Layouts define **structure**, while Pages define **logic**.  
 This creates a clear separation of concern without any framework, template engine, or magic.
