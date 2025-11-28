@@ -1,134 +1,19 @@
-The Logging Architecture in Origin-Core provides a deterministic, secure, and isolated method for recording system events without exposing sensitive information or allowing Universes to influence each other. Logging is an infrastructure-level function, not a Universe-level feature, ensuring that all logs remain consistent, safe to store, and predictable across environments.
+The Logging Architecture of Origin-Core defines how the system records events, errors, diagnostics data, and behavioral patterns across all Universes. Logging exists to provide visibility, traceability, and long-term operational confidence, without coupling logs directly to business logic or presentation layers. The design follows the core principles of isolation, determinism, and multi-universe independence. Every Universe may generate logs, but no Universe owns the logging infrastructure; it is a shared foundation across the entire system.
 
-Step 1: Deterministic Log Locations
-Logs are written only to predefined directories controlled by the framework:
+Logging in Origin-Core is based on three pillars: event capture, structured formatting, and safe delivery. Event capture refers to how actions inside Universes, Pages, Layouts, Modules, and Shared Components produce meaningful signals. Structured formatting defines how these signals are serialized into stable, machine-readable entries. Safe delivery ensures logs can be written, rotated, inspected, and forwarded without impacting runtime performance or user experience. This model prevents logging code from polluting business logic, while guaranteeing that every part of the system can be inspected during development, debugging, and production deployment.
 
-/core/logs/error.log
-/core/logs/runtime.log
-/core/logs/security.log
+Event capture follows a minimal, purpose-driven design. The logging layer does not attempt to mirror all internal details of a Universe; instead, it records only what is relevant for debugging, security auditing, or operational analytics. Examples include incoming request context, Universe routing decisions, Page rendering errors, Module-level rule evaluations, caching behavior, environment classification results, and system-level exceptions. Each log entry contains a timestamp, the logical component that produced it, a severity level, and a structured payload representing the event context. This payload avoids freeform strings and favors key-value structures to maintain consistency over time.
 
-Universes cannot modify, delete, or redirect these files. This prevents tampering and preserves log integrity.
+Structured formatting ensures logs are predictable and compatible across all environments. Origin-Core uses a JSON-based schema with fixed fields such as time, level, component, universe, request_id, and message. This schema makes logs easy to ingest into third-party systems such as ELK, Datadog, CloudWatch, or custom dashboards. The formatting layer enforces normalization so that one log never breaks parsers or pipelines. Because the format is machine-first rather than human-first, reading logs manually remains possible, but automated analysis receives priority. This approach eliminates ambiguity and supports long-term maintainability.
 
-Step 2: Pure Logging Interface
-All Universes use a single, framework-provided logging function. They cannot inject custom writers or alter log format. A minimal implementation looks like:
+Safe delivery is a non-blocking process. Logs are written using append-only operations to rotating files under a dedicated directory inside the installation environment. When logging is invoked, the system performs constant-time writes without locking execution paths. If a log cannot be written due to filesystem constraints, Origin-Core silently falls back to an in-memory buffer with capped size, preventing the system from failing due to logging failure. In production, file rotation ensures that older logs are archived and optionally compressed. Logs never exceed defined maximum sizes, guaranteeing stable disk behavior even under heavy load.
 
-function core_log(string $type, string $message, array $ctx = []): void {
-    $line = json_encode([
-        'time' =&gt; date('c'),
-        'type' =&gt; $type,
-        'msg'  =&gt; $message,
-        'ctx'  =&gt; $ctx,
-    ], JSON_UNESCAPED_SLASHES);
+Error and exception logging follow a unified workflow. All PHP errors, exceptions, and fatal shutdown events are intercepted by a central handler. This handler converts raw engine-level messages into structured log entries enriched with request details and execution context. This ensures that transient issues, invalid states, or unexpected failures never disappear silently. Developers can trace any issue back to the exact Universe, Page, or Module where it originated. This mechanism is essential for debugging complex systems where multiple Universes interact through shared infrastructure.
 
-    file_put_contents(__DIR__ . "/logs/{$type}.log", $line . "\n", FILE_APPEND);
-}
+Logging in Origin-Core is intentionally separated from analytics. Logs record system behavior, not business metrics. Analytics may read logs, but logging does not expose analytics APIs nor embed analytical logic. This prevents role confusion and keeps the logging layer lightweight and stable. Any component that needs analytics must build on top of logs or use a separate tracking mechanism, ensuring clarity in system design.
 
-All context is sanitized and structured before being recorded.
+The Logging Architecture also supports multi-domain and multi-environment deployments. Each environment may define unique log paths, retention policies, and verbosity levels. Development mode enables verbose logs capturing fine-grained diagnostic information. Production mode restricts logs to warning and error levels to avoid noise and excessive storage. Staging and testing environments may use synthetic request identifiers and randomized payloads for reproducible testing. This ensures consistent behavior across deployment stages while respecting the needs of each environment.
 
-Step 3: Sanitization Rules
-Logs must never contain:
-- raw passwords
-- tokens, cookies, session IDs
-- stack traces in production
-- unsanitized request parameters
-- cross-Universe identifiers
+Finally, the Logging Architecture enforces temporal correlation of events through request identifiers. Every incoming request receives a unique ID which propagates through the entire execution pipeline: Universe routing, Page rendering, Module interactions, database queries, and error handlers. Log entries share this identifier, enabling chronological reconstruction of system events. This correlation mechanism is crucial for debugging race conditions, tracking performance issues, or auditing user interactions across distributed components.
 
-Only safe, structured metadata is allowed.
-
-Step 4: Log Categories
-Logs are divided into strictly separated channels:
-
-error       → unexpected failures, exceptions  
-runtime     → normal operational messages  
-security    → authentication failures, invalid requests  
-performance → slow request detection (optional)
-
-This separation improves clarity during debugging and auditing.
-
-Step 5: Exception Capture
-When Pages or internal components throw exceptions, they are intercepted before reaching PHP's default handler:
-
-try {
-    run_page();
-} catch (Throwable $e) {
-    core_log('error', 'Page exception', [
-        'page' =&gt; $currentPage,
-        'file' =&gt; $e->getFile(),
-        'line' =&gt; $e->getLine(),
-        'code' =&gt; $e->getCode(),
-    ]);
-    render_error_page();
-}
-
-In production:
-- stack traces are removed,
-- sensitive details are stripped,
-- Universe boundaries are preserved.
-
-Step 6: Security Logging
-Security events such as CSRF violations, invalid authentication attempts, and rate-limit triggers are logged independently:
-
-core_log('security', 'CSRF violation', [
-    'ip' =&gt; $_SERVER['REMOTE_ADDR'] ?? null,
-]);
-
-These logs support threat detection without exposing sensitive user data.
-
-Step 7: Slow Request Monitoring
-Pages exceeding performance thresholds may be recorded:
-
-$start = microtime(true);
-$result = run_page();
-$cost = microtime(true) - $start;
-
-if ($cost &gt; 0.5) {
-    core_log('performance', 'Slow request', [
-        'page' =&gt; $currentPage,
-        'ms'   =&gt; $cost * 1000,
-    ]);
-}
-
-This mechanism helps operators identify bottlenecks without modifying Page logic.
-
-Step 8: Log Integrity Rules
-All logs follow:
-- append-only writing,
-- no truncation,
-- no merging,
-- no overwriting.
-
-Universe code never gains write-access to log files directly.
-
-Step 9: Buffered Writes for Production
-In high-load systems, log files may use persistent handles to reduce overhead:
-
-static $h = null;
-if ($h === null) {
-    $h = fopen('/core/logs/error.log', 'ab');
-}
-fwrite($h, $line . "\n");
-
-This optimization does not change log semantics.
-
-Step 10: Deployment-Level Log Rotation
-Origin-Core does not rotate logs internally. Rotation is handled by the deployment environment (e.g., Linux logrotate). Example configuration:
-
-/core/logs/*.log {
-    daily
-    rotate 7
-    compress
-}
-
-This design keeps the framework simple and avoids embedded scheduling logic.
-
-Final Summary
-The Logging Architecture of Origin-Core ensures:
-- strict isolation between Universes,
-- deterministic log structure,
-- safe and sanitized content,
-- consistent formatting,
-- append-only integrity,
-- compatibility with exception and performance monitoring,
-- zero risk of sensitive information leakage.
-
-By separating logging from Universe logic and enforcing strict rules, Origin-Core delivers operational clarity, security, and reliability across all environments.
+Through these principles, Origin-Core maintains a logging system that is predictable, low-overhead, environment-aware, and aligned with long-term architectural integrity. It provides developers with clear visibility into execution flow without compromising performance, security, or modular independence. Logging is not an afterthought but a foundational layer that supports stability, scalability, and operational confidence across the entire Origin-Core ecosystem.
