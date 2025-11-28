@@ -1,305 +1,132 @@
-# Origin-Core — Minimal Universe-Based Architecture for PHP
+Origin-Core is a deterministic backend architecture designed for reproducible execution, immutable configuration, strict isolation boundaries, and long-term structural stability. The system enforces predictable behavior across environments, domains, and deployments through explicit contracts and versioned interfaces.
 
-Origin-Core is a lightweight, deterministic PHP architecture designed around the concept of **Universes** — isolated execution environments that share zero logic, zero state, and zero runtime coupling.  
-It provides a clean, predictable foundation for building multi-domain, multi-product, and multi-context systems without the weight of traditional frameworks.
+Origin-Core rejects runtime mutation, hidden state, dynamic module discovery, and nondeterministic behaviors. Every subsystem—Universes, Pages, Layouts, Modules, Shared Components, routing layers, caching subsystems, and deployment frameworks—operates under strict invariants.
 
-Origin-Core focuses on:
-
-- Deterministic routing  
-- Stateless execution  
-- Pure shared components  
-- Strict isolation boundaries  
-- Minimal filesystem resolution  
-- Zero global state  
-- High security and predictable performance  
-- Universes that behave like independent micro-apps
-
-This repository contains the full architectural blueprint of the system, including Request Flow, Page System, Layout System, Shared Components, Security Model, and developer guidelines.
+This repository contains the reference documentation, architecture specification, execution model, and validation framework for Origin-Core.
 
 ---
 
-## 🌌 Architecture Overview
+## Core Architectural Principles
 
-Origin-Core is divided into three major layers:
+- **Determinism**  
+  All execution paths must produce identical results under identical conditions.
 
-### **1. Universes**
-Independent application contexts.  
-Each Universe contains its own Pages, logic, and execution rules.  
-No Universe can access another.
+- **Immutability**  
+  Configuration, routing tables, modules, and overlays cannot be mutated during runtime.
 
-```
-/universe/
-    /alpha/
-        pages/
-        components/
-    /beta/
-        pages/
-        components/
-```
+- **Isolation Boundaries**  
+  Universes, Modules, Pages, and Layouts operate in independent, non-overlapping scopes.
 
-### **2. Core Runtime**
-Shared infrastructure used by all Universes.
+- **Reproducibility**  
+  Caches, build artifacts, and deployment outputs must remain consistent across machines.
 
-```
-/core/
-    router.php
-    bootstrap.php
-    components/
-    layouts/
-    security/
-```
+- **Versioned Behavior**  
+  All public interfaces and modules are versioned; backwards compatibility is explicitly controlled.
 
-### **3. Public Interface**
-Entry points and static assets.
-
-```
-/public/
-    index.php
-    assets/
-```
-
-The architecture guarantees:
-
-- No hidden magic  
-- No reflection or scanning  
-- O(1) routing  
-- Strict boundaries  
-- Consistent behavior under load  
-- Easy scaling across servers and Universes  
+- **No Hidden State**  
+  Subsystems cannot rely on global variables, ambient environment state, or implicit coupling.
 
 ---
 
-## 📚 Full Documentation (Chapters)
+## Documentation
 
-The GitHub Wiki contains the complete documentation in 24 chapters:
+The full architecture is documented across 25 chapters in the GitHub Wiki.
 
-1. Universe System  
-2. Directory Structure  
-3. Routing System  
+### **Chapters 1–25**
+
+1. Introduction  
+2. Architecture Overview  
+3. Universe System  
 4. Page System  
 5. Shared Components System  
-6. Layout System  
+6. Routing Architecture  
 7. Request Flow  
 8. Universe Security Model  
-9. Error Handling & Logging  
-10. Performance Model  
-11. Input Validation Model  
-12. Context System  
-13. State Boundary Rules  
-14. Rendering Pipeline  
-15. Component Purity Model  
-16. Multi-Universe Orchestration  
-17. Database Interaction Principles  
-18. Asset & Bundle Model  
-19. Deployment Model  
-20. Caching & Memoization Strategy  
-21. CLI & Tools Model  
-22. Testing Model  
-23. Extensibility Model  
-24. Governance & Contribution Rules  
+9. Layout System  
+10. Logging Architecture  
+11. Configuration & Environment Model  
+12. Caching & Optimization Model  
+13. Extension & Module System  
+14. Asset Pipeline & Front-End Delivery Model  
+15. Testing & Stability Model  
+16. Deployment & Environment Model  
+17. Module Integration Model  
+18. Deployment & Environment Model (Extended)  
+19. Testing & Validation Model  
+20. CI/CD & Release Pipeline  
+21. Monitoring & Observability  
+22. Multi-Domain Hosting Model  
+23. Versioning & Backwards Compatibility  
+24. Future Roadmap & Design Philosophy  
+25. System Validation Model  
 
-Each chapter is designed as a **single large block** for easy copy-paste into GitHub Wiki pages.
-
----
-
-## 🚀 Philosophy
-
-Origin-Core is built on five architectural principles:
-
-1. **Isolation**  
-   Universes must never influence each other.
-
-2. **Purity**  
-   Shared components must be stateless and deterministic.
-
-3. **Determinism**  
-   No dynamic resolution, no magic, no hidden behavior.
-
-4. **Minimalism**  
-   Small runtime surface, simple file structure, low overhead.
-
-5. **Predictability**  
-   Every request follows the same exact path.
+Complete documentation:  
+**https://github.com/<your-repo>/wiki**
 
 ---
 
-## 🧩 Key Features
+## Structure Overview
 
-- Universe-based execution  
-- Minimal bootstrap  
-- Deterministic router  
-- Pure shared components  
-- Clean Page → Layout separation  
-- Isolated error boundaries  
-- Secure context model  
-- Predictable performance without caching layers  
-- OPCache-optimized filesystem resolution  
-- Zero global state  
-- Built-in guard rails against accidental coupling  
-- High-security rendering pipeline  
+Origin-Core is composed of:
 
----
+- **Universes** — top-level execution boundaries  
+- **Pages** — deterministic request handlers  
+- **Layouts** — stable rendering wrappers  
+- **Shared Components** — pure computational functions  
+- **Modules** — optional isolated capabilities  
+- **Routing System** — static deterministic dispatching  
+- **Environment Layer** — immutable runtime identity  
+- **Deployment Framework** — reproducible build and activation pipeline  
 
-## 📁 Project Structure
-
-```
-origin-core/
-├── core/
-│   ├── router.php
-│   ├── bootstrap.php
-│   ├── components/
-│   ├── layouts/
-│   ├── security/
-│   └── renderer.php
-│
-├── universe/
-│   ├── alpha/
-│   │   └── pages/
-│   └── beta/
-│       └── pages/
-│
-└── public/
-    ├── index.php
-    └── assets/
-```
+Each layer is isolated, versioned, and validated independently.
 
 ---
 
-## 🛠 Requirements
+## Validation & Testing
 
-- PHP 8.2+  
-- OPCache enabled (recommended)  
-- Any modern web server (Nginx, Apache, Caddy)
+Origin-Core includes a complete validation model:
 
-No frameworks required.  
-No Composer required.  
-No dependencies required.
+- deterministic unit tests  
+- reproducibility verification  
+- stability loops  
+- cross-version compatibility checks  
+- domain isolation tests  
+- deployment integrity checks  
+- system-wide validation vectors  
 
----
-
-## 🔌 Getting Started
-
-Create a Universe:
-
-```
-/universe/demo/pages/home.php
-```
-
-Implement a Page:
-
-```php
-<?php
-return function(array $req): array {
-    return [
-        'layout' => 'base',
-        'html'   => "<h1>Hello World</h1>",
-        'ctx'    => ['title' => 'Demo']
-    ];
-};
-```
-
-Define a Layout:
-
-```php
-<?php
-function layout_base(string $content, array $ctx): string {
-    $title = htmlspecialchars($ctx['title'] ?? 'Origin-Core');
-    return "<!doctype html>
-    <html><head><title>{$title}</title></head>
-    <body>{$content}</body></html>";
-}
-```
-
-Route it:
-
-```php
-$ROUTES = [
-    '/' => ['universe' => 'demo', 'page' => 'home']
-];
-```
-
-Done.
+These ensure that any change preserves architectural correctness.
 
 ---
 
-## 🌐 Deployment
+## Versioning
 
-Place `/public` as the webroot and ensure that:
+Origin-Core uses explicit version identifiers:
 
-- `index.php` delegates all requests to router  
-- `core` and `universe` directories are **not** publicly accessible  
-- OPCache is enabled for maximum speed  
+- **System versions** — structural changes  
+- **Module versions** — module-level compatibility  
+- **Schema versions** — internal data structures  
+- **Asset versions** — content-addressable hashes  
 
-Origin-Core is production-safe without extra configuration.
-
----
-
-## 🔒 Security Model
-
-- No Universe can access another  
-- No shared mutable state  
-- No dynamic file execution  
-- No raw request variables in Layouts  
-- Sanitized context model  
-- Strict error boundaries  
-- CSP-friendly output  
-- Stateless-by-design runtime  
-
-Security is structural, not optional.
+Backward-incompatible changes require version increments and deprecation cycles.
 
 ---
 
-## 🧪 Testing
+## Status
 
-Origin-Core encourages:
-
-- Pure function testing for shared components  
-- Page-level testing with request arrays  
-- Layout testing via string comparison  
-- Universe isolation tests  
-
-No framework dependency means tests run instantly.
+Origin-Core is currently in **Architecture Specification v1.0**.  
+This version defines the full execution model, invariants, and validation rules.
 
 ---
 
-## 🧱 Extending
+## License
 
-You can safely extend Origin-Core by:
-
-- Adding Universes  
-- Adding Pages  
-- Adding Layouts  
-- Adding pure components  
-- Adding new routing rules  
-
-Always avoid global state and cross-Universe logic.
+MIT License.  
+See `LICENSE` for full terms.
 
 ---
 
-## 📜 License
+## Maintainer
 
-MIT License.
-
-Origin-Core is free for commercial and personal use.
-
----
-
-## 🧭 Contribution
-
-Pull requests are welcome.  
-Please follow the Contribution Governance chapter in the Wiki for structure and guidelines.
-
----
-
-## 🪐 Summary
-
-Origin-Core is a minimal, deterministic, Universe-based architecture designed for:
-
-- Multi-product platforms  
-- Multi-tenant systems  
-- Complex domain separation  
-- Developers who want full control  
-- Teams that prioritize reliability and security  
-
-Its strength comes not from complexity, but from **architectural clarity**.
+Origin-Core is maintained by the project author and the extended architecture working group.  
+Contributions, proposals, and discussions are welcome after compatibility review.
 
