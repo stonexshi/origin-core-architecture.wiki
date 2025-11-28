@@ -5,3 +5,8 @@ Shared Components cannot read or write superglobals, environment variables, file
 Each Shared Component is a self-contained module providing stable computation primitives such as parsing, formatting, geographic utilities, validators, hashing, normalization, and data transformation.
 
 Shared Components must not depend on request context or runtime execution pipeline. They represent the most stable and reusable architectural layer and must follow absolute purity, deterministic output, and consistent signature rules.
+
+
+**Previous:** [Origin-Core — Chapter 4: Page System](./Origin-Core-Chapter-4-Page-System)  
+**Next:** [Origin-Core — Chapter 6: Routing Architecture](./Origin-Core-Chapter-6-Routing-Architecture)
+
