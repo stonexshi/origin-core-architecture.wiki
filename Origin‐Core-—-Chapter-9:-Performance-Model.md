@@ -1,31 +1,38 @@
-The Performance Model in Origin-Core defines how the framework achieves predictable speed, low overhead, and clean scaling across Universes without introducing complex caching layers or heavyweight abstraction. The model assumes that performance comes from simplicity, stateless execution, deterministic file structure, and eliminating unnecessary layers between a request and the Page that processes it. Instead of large optimization mechanisms, Origin-Core uses architectural rules that allow the system to remain fast even as Universes grow independently.
+The Performance Model of Origin-Core is based on the principle that high performance should emerge from architectural simplicity rather than complex caching frameworks or heavyweight runtime layers. The system is designed so that each request executes with minimal overhead, minimal global state, deterministic file paths, and strict isolation between Universes. This allows even large multi-Universe deployments to scale cleanly while maintaining predictable response times.
 
-Origin-Core avoids global state and persistent objects, which removes the risk of stale memory, inconsistent caches, or cross-request contamination. Every request rebuilds the execution environment from scratch using minimal bootstrap steps. Because Universes are lightweight and Pages are stateless, the framework avoids the overhead typically associated with full-stack frameworks that maintain runtime objects, injectors, containers, or long-lived registries. The cost of startup remains constant, predictable, and independent of Universe count.
+Step 1: Stateless Execution
+Origin-Core avoids global runtime objects, DI containers, or shared registries. Every request rebuilds the execution environment using only lightweight bootstrap files. No Universe can accumulate memory or state across requests, ensuring constant performance regardless of load patterns.
 
-The routing system contributes to performance by being deterministic and free of dynamic discovery. There is no reflection, no recursive directory scanning, and no runtime metadata parsing. Routes map directly to Page entry points using static resolution rules. A URI resolves to a Page in O(1) time, ensuring that request handling remains fast even in large applications. The router does not interpret business rules, reducing unnecessary branching and ensuring that no Universe can slow down another through routing logic.
+Step 2: Deterministic Routing
+Routing avoids dynamic discovery, reflection, or scanning. Page resolution is always O(1). A URI maps directly to a Page without indirection. This makes routing overhead constant even in applications with hundreds of Pages.
 
-Page execution is optimized through strict boundaries. A Page performs only logic, validation, and computation. It does not load global environments, UI frameworks, or dynamic layout components. The Page returns only the content fragment and a minimal context array. This separation ensures that the Page runtime remains compact and that data processing costs remain local to that Page, regardless of how complex other Universes may be.
+Step 3: Minimal Page Runtime
+A Page performs only logic, validation, and data-loading. It never constructs full HTML documents. A Page returns:
+- a content fragment (HTML)
+- the name of the layout
+- a minimal, sanitized context (ctx)
 
-Layouts further reinforce performance efficiency. Because Layouts are pure render functions without business logic, they apply only static structure, shared CSS/JS bundles, and metadata. They do not invoke additional queries or perform dynamic lookups. Layouts are cached naturally by browsers, reducing repeated downloads and ensuring fast client-side rendering. Their deterministic structure also makes server-side rendering consistently fast.
+Because Pages stay small and self-contained, the request runtime remains short and predictable.
 
-Shared components in /core/components/ are intentionally designed as pure functions. They accept input, return output, and retain no memory. This eliminates the need for warm-up, object instantiation, or dependency injection. A call to a shared component executes instantly with zero side effects, making them suitable for performance-critical code paths.
+Step 4: Pure Shared Components
+All components under /core/components/ must be pure functions with no side effects. They do not require warm-up or instantiation, and their execution cost is constant.
 
-Filesystem access is optimized by rigid naming rules. Because file paths are predictable, the framework avoids ambiguous resolution or multi-branch scanning. A layout name resolves to /core/layouts/<name>.php. A Page name resolves to its Universe folder. This ensures that PHP’s opcode cache can store and reuse file paths efficiently. When deployed with OPcache, Origin-Core gains near-zero overhead on file loading, making the runtime extremely fast on production servers.
-
-If a Universe requires further performance enhancement, Origin-Core allows explicit caching through small, controlled mechanisms placed directly at the Page or component level. For example, a Page may implement lightweight memoization or use precomputed lookup tables. Because caching is not baked into the framework, developers avoid the performance pitfalls of global caches that can become stale or inconsistent across Universes.
-
-A minimal example of an optimized shared-component function looks like this:
+Example (high-performance shared function):
 
 function geo_distance(float $lat1, float $lng1, float $lat2, float $lng2): float {
     $dlat = deg2rad($lat2 - $lat1);
     $dlng = deg2rad($lng2 - $lng1);
-    $a = sin($dlat/2)**2 + cos(deg2rad($lat1))*cos(deg2rad($lat2))*sin($dlng/2)**2;
+    $a = sin($dlat/2)**2
+        + cos(deg2rad($lat1))*cos(deg2rad($lat2))*sin($dlng/2)**2;
     return 6371 * 2 * asin(sqrt($a));
 }
 
-This function is stateless, deterministic, and runs in constant time. It does not need preparation, configuration, or injected dependencies. Such routines exemplify the performance philosophy of Origin-Core: every operation must be simple, contained, and self-sufficient.
+This function is fast, deterministic, and requires no external state.
 
-On the rendering side, the use_layout mechanism also contributes to speed. It resolves files using sanitized names and executes them directly without intermediate abstraction. A simplified loader demonstrates this efficiency:
+Step 5: Lightweight Layout Resolution
+Layouts are resolved using file-based deterministic naming. This enables PHP OPcache to optimize file loading to near-zero overhead.
+
+Example layout loader:
 
 function use_layout(string $name, string $html, array $ctx): string {
     $safe = preg_replace('/[^a-z0-9_]/i', '', $name);
@@ -34,18 +41,57 @@ function use_layout(string $name, string $html, array $ctx): string {
     return $fn($html, $ctx);
 }
 
-Because this loader performs no dynamic mapping, no DI container activity, and no metadata scanning, its execution cost remains minimal regardless of project size.
+There is no dynamic mapping, no metadata parsing, and no container resolution.
 
-Performance in Origin-Core also benefits from the absence of background processes. The model is request-driven: work happens only when needed. There are no daemons, no periodic jobs within the framework, and no resource-consuming orchestration at runtime. This approach minimizes CPU and memory usage and improves predictability under load.
+Step 6: Browser-Level Performance Advantages
+Because layout documents share consistent assets, browsers benefit from:
+- persistent CSS/JS caching
+- fewer invalidations
+- minimized repaint/reflow during navigation
 
-At the database level, Origin-Core encourages Pages to prepare queries explicitly rather than relying on ORM layers that introduce overhead. A Page may execute simple, optimized queries such as:
+The framework requires no client-side frameworks for rendering.
+
+Step 7: Database Performance Rules
+Origin-Core avoids ORM overhead entirely. Pages must explicitly prepare database queries for maximum efficiency:
 
 $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
 $stmt->execute([$id]);
 $user = $stmt->fetch();
 
-Because the framework imposes no abstractions, developers maintain fine-grained control over database performance and can tune each query as needed.
+This avoids unnecessary model hydration, event triggers, or multi-layer abstraction costs.
 
-In large multi-Universe deployments, the performance model ensures isolation. One Universe generating heavy load cannot degrade others because no Universe shares execution state or caching layers. Each request is independent, and overhead is contained. This design allows the system to scale horizontally across multiple workers or servers without cross-Universe interference.
+Step 8: Optional Micro-Caching
+Origin-Core allows caching only where explicitly needed and only inside a single Page or component. No global cache exists that could introduce stale reads or cross-Universe interference.
 
-In summary, the Performance Model of Origin-Core emphasizes simplicity, stateless execution, deterministic routing, lightweight rendering, pure shared components, and minimal filesystem resolution. These principles form a foundation that allows even complex multi-Universe applications to remain fast, predictable, and easy to optimize. Instead of relying on massive caching systems or heavy runtime orchestration, Origin-Core achieves performance through architectural clarity and strict boundaries, enabling clean scaling and consistent responsiveness across all environments.
+Example lightweight memoization inside a Page:
+
+$cache = [];
+$key = $id;
+if (!isset($cache[$key])) {
+    $cache[$key] = expensive_computation($id);
+}
+$result = $cache[$key];
+
+Step 9: No Background Processes
+The system performs no periodic tasks, no daemons, and no background jobs at the framework level. All CPU time is consumed only for active requests, which ensures predictability and low idle overhead.
+
+Step 10: Horizontal Scalability
+Because Universes do not share caches or state, they scale horizontally without contention. A high-load Universe cannot degrade others. The isolation guarantees that:
+- no shared memory exists,
+- no shared caching exists,
+- no shared global registries exist.
+
+Every Universe operates at full speed regardless of the load placed on others.
+
+Final Summary
+The Performance Model of Origin-Core depends on:
+- stateless request execution,
+- deterministic filesystem organization,
+- lightweight routing,
+- pure shared components,
+- minimal Page responsibilities,
+- separation of logic and presentation,
+- absence of global caching frameworks,
+- independence between Universes.
+
+Rather than relying on heavy optimization systems, Origin-Core achieves speed through architectural clarity. Each request path remains short, predictable, and easy to optimize, allowing the system to maintain high performance across all Universes while remaining simple to understand and maintain.
