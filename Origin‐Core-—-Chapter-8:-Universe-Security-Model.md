@@ -5,3 +5,8 @@ Universes define allowed Pages, modules, authentication rules, authorization sco
 Input validation, sanitization, output escaping, and boundary enforcement must occur in stable, version-controlled layers. Security failures must be represented as structured security errors and must not bypass logging or observability.
 
 No security-related behavior may be determined by mutable runtime state or domain-specific drift unless defined explicitly in static overlays.
+
+
+**Previous:** [Origin-Core — Chapter 7: Request Flow](./Origin-Core-Chapter-7-Request-Flow)  
+**Next:** [Origin-Core — Chapter 9: Layout System](./Origin-Core-Chapter-9-Layout-System)
+
