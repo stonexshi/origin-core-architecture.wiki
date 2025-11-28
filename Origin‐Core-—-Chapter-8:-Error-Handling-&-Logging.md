@@ -10,14 +10,20 @@ Errors occurring in one Universe cannot reveal information about other Universes
 All user-facing error responses are rendered through a specialized Error Layout. This layout is intentionally minimal and does not reveal system-level details. It does not include dynamic script blocks, debugging information, or interactive elements that could expose internal behavior. Even in severe cases, the Error Layout provides a safe fallback. A simplified example:
 
     function layout_error(string $content, array $ctx): string {
-        $title = htmlspecialchars($ctx['title'] ?? 'Error', ENT_QUOTES, 'UTF-8');
-        return "<!doctype html>
-
+    $title = htmlspecialchars($ctx['title'] ?? 'Error', ENT_QUOTES, 'UTF-8');
+    return "<!doctype html>
 <html>
-<head><meta charset=\"utf-8\"><title>{$title}</title></head>
-<body><h1>Error</h1><p>Something went wrong.</p></body>
+<head>
+  <meta charset=\"utf-8\">
+  <title>{$title}</title>
+</head>
+<body>
+  <h1>Error</h1>
+  <p>Something went wrong.</p>
+</body>
 </html>";
-    }
+}
+
 
 This ensures that the end user receives a consistent and safe output regardless of the underlying issue.
 
