@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 5: Shared Components System
-
 The Shared Components System consists of pure functional computation units used across Universes, Pages, Layouts, and Modules. Shared Components accept structured inputs and return deterministic outputs with no side effects.
 
 Shared Components cannot read or write superglobals, environment variables, filesystem state, or configuration maps. They must avoid IO, randomness, or implicit dependencies. Shared Components must behave identically across machines and environments.
