@@ -1,30 +1,26 @@
+# Origin-Core — Chapter 2: Page System
+
 The Page System is the execution layer of every Universe in Origin-Core. A “page” is the smallest functional unit in the entire architecture — similar to a route, controller, and view combined into one simple, readable PHP file.
 
 This chapter explains:
 
-What a page is
+- What a page is
+- How pages work
+- How routing maps to pages
+- How layouts integrate
+- How data flows
+- Best practices
 
-How pages work
-
-How routing maps to pages
-
-How layouts integrate
-
-How data flows
-
-Best practices
+------------------------------------------------------------
 
 1. What Is a Page?
 
 A Page in Origin-Core is simply a PHP file that:
 
-receives the request
-
-runs business logic
-
-optionally loads a layout
-
-outputs HTML or JSON
+- receives the request
+- runs business logic
+- optionally loads a layout
+- outputs HTML or JSON
 
 There are no classes, controllers, annotations, middlewares, or framework magic.
 
@@ -32,15 +28,15 @@ Example:
 
 /universes/main/pages/home.php
 
-
 When a user visits:
 
 /?u=main&p=home
 
-
 This file executes immediately.
 
 Pages are intentionally simple and transparent.
+
+------------------------------------------------------------
 
 2. Page File Structure
 
@@ -59,16 +55,14 @@ $data = [
 
 require __DIR__ . '/../layouts/main.php';
 
-
 Responsibilities of a Page:
 
-Set metadata and variables
+- Set metadata and variables  
+- Fetch or compute data  
+- Pass data to layout  
+- Trigger rendering
 
-Fetch or compute data
-
-Pass data to layout
-
-Trigger rendering
+------------------------------------------------------------
 
 3. How Routing Maps to Pages
 
@@ -76,51 +70,50 @@ Origin-Core expects the URL pattern:
 
 ?u=<universe>&p=<page>
 
-
 Example:
 
 ?u=admin&p=dashboard
-
 
 Maps to:
 
 /universes/admin/pages/dashboard.php
 
-
 If p is omitted:
 
 /universes/main/pages/home.php
 
-
 is used as the default Page.
+
+------------------------------------------------------------
 
 4. Page Lifecycle
 
 Every Page runs through four deterministic phases:
 
-Load → via core router
-
-Execute → run business logic
-
-Render → load layout
-
-Output → produce HTML or JSON
+1. Load → via core router
+2. Execute → run business logic
+3. Render → load layout
+4. Output → produce HTML or JSON
 
 No pre-processing hooks.
 No post-processing filters.
 No hidden pipeline.
 Everything is visible inside the Page.
 
+------------------------------------------------------------
+
 5. Using Layouts
 
-Layouts are optional (but recommended).
+Layouts are optional (but recommended).  
 A Layout is a PHP file containing the HTML structure.
 
 Page example:
+
 $data = ['name' => 'Stone'];
 require __DIR__ . '/../layouts/main.php';
 
 Layout example:
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -131,18 +124,16 @@ Layout example:
 </body>
 </html>
 
-
 Layouts receive:
 
-$title
-
-$description
-
-$data
-
-any variables defined in the Page
+- $title
+- $description
+- $data
+- any variables defined in the Page
 
 This pattern keeps things flexible and explicit.
+
+------------------------------------------------------------
 
 6. Returning JSON (API Pages)
 
@@ -158,8 +149,9 @@ echo json_encode([
     'time'   => time(),
 ]);
 
-
 This is how API Universes operate.
+
+------------------------------------------------------------
 
 7. Handling Request Data
 
@@ -168,54 +160,55 @@ Use pure PHP superglobals:
 $name = $_POST['name'] ?? '';
 $id   = $_GET['id'] ?? null;
 
-
 Sanitization example:
 
 $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+
+------------------------------------------------------------
 
 8. File Naming Rules
 
 Page filenames:
 
-must end with .php
-
-should be lowercase
-
-should avoid spaces
-
-should prefer _ over -
+- must end with .php
+- should be lowercase
+- should avoid spaces
+- should prefer _ over -
 
 Examples:
 
-✔ home.php
-✔ settings.php
-✔ user_profile.php
-✘ UserProfile.php
+✔ home.php  
+✔ settings.php  
+✔ user_profile.php  
+✘ UserProfile.php  
 ✘ admin-dashboard.php
+
+------------------------------------------------------------
 
 9. Best Practices
 
-✔ Keep Pages small
+✔ Keep Pages small  
 Put heavy logic in helper files.
 
-✔ Use layouts for HTML
+✔ Use layouts for HTML  
 Avoid echoing large HTML blocks inside the Page.
 
-✔ Keep universes independent
+✔ Keep universes independent  
 Never load another Universe’s pages or layouts.
 
-✔ Avoid global variables
+✔ Avoid global variables  
 Pass values explicitly through $data.
 
-✔ Always use strict types
+✔ Always use strict types  
 Every Page should start with:
 
 declare(strict_types=1);
 
+------------------------------------------------------------
+
 10. Example Page (Realistic Scenario)
 
 File:
-
 /universes/admin/pages/stats.php
 
 <?php
@@ -236,9 +229,9 @@ $data = $stats;
 
 require __DIR__ . '/../layouts/admin.php';
 
-
 The Layout handles presentation; the Page handles logic.
 
-👉 Next Chapter
+------------------------------------------------------------
 
+Next Chapter:
 Origin-Core — Chapter 3: Layout System
