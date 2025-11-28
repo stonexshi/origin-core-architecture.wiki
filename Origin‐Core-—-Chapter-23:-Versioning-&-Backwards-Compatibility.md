@@ -25,3 +25,8 @@ Deprecation policy is mandatory. Deprecated APIs, modules, or configuration keys
 Version auditability is required. Each version must include metadata describing module versions, schema versions, asset versions, configuration revisions, and compatibility relationships. Metadata must remain machine-parseable and consistent across deployments.
 
 The Versioning & Backwards Compatibility model ensures that Origin-Core remains stable while evolving. Versions define immutable behavior states, compatibility layers enforce deterministic outputs, and strict upgrade rules prevent regressions. No subsystem may introduce backward-incompatible changes without version increments or violate the immutability of published versions.
+
+
+**Previous:** [Origin-Core — Chapter 22: Multi-Domain Hosting Model](./Origin-Core-Chapter-22-Multi-Domain-Hosting-Model)  
+**Next:** [Origin-Core — Chapter 24: Future Roadmap & Design Philosophy](./Origin-Core-Chapter-24-Future-Roadmap-&-Design-Philosophy)
+
