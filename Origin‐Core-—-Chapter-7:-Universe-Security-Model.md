@@ -1,18 +1,55 @@
-The Universe Security Model in Origin-Core is designed to ensure that each Universe operates as an isolated execution environment with strict boundaries that prevent cross-contamination of logic, data, or state. This model forms one of the architectural pillars of Origin-Core, enforcing a clear separation between Universes while still allowing them to coexist under the same framework. The model is intentionally minimalist, avoiding unnecessary abstraction layers while ensuring that every Universe is protected from unintended influence originating from other Universes. This results in a system where components remain predictable, auditable, and secure, regardless of the scale or complexity of the application.
+The Universe Security Model enforces strict isolation between Universes inside Origin-Core, ensuring that logic, data, state, and execution cannot cross boundaries. Each Universe behaves as an independent mini-application operating under the same framework rules but without the ability to interfere with or inspect any other Universe. This design enables multi-domain, multi-tenant, and multi-context systems to coexist safely without requiring heavy virtualization or container-level sandboxing. The model relies on structural, runtime, and execution-layer guarantees.
 
-At its core, the Universe Security Model ensures that no Universe can access or manipulate the internal resources of another. Each Universe has its own Pages, components, data-fetching patterns, and execution rules. Universes cannot reach across boundaries to retrieve files, access shared state, or use another Universe’s logic. All access is explicitly routed, and no dynamic resolution mechanism exists that would allow an attacker or a misconfigured component to locate or execute foreign Universe code. When a Page runs, the framework guarantees that it runs exclusively within its own Universe, and its behavior is not influenced by other Universes running on the platform.
+1. Structural Isolation
+Each Universe has its own Pages, components, behaviors, and execution rules. Files for one Universe are not visible or reachable from another unless explicitly routed. No dynamic discovery mechanism exists that would allow a Page or component to locate another Universe’s resources. The file and directory structure is deterministic, preventing accidental or malicious traversal across Universes. A Page running inside one Universe cannot load or execute foreign Pages, partials, or logic belonging to another.
 
-Isolation is not limited to code structure; it extends to runtime behavior. The system ensures that global variables, request data, or session information cannot bleed across Universe contexts. Pages do not share memory or execution state, and no global mutable registry exists that can introduce accidental coupling. The environment in which a Universe operates is deliberately stateless and reconstructed on each request, allowing full predictability and preventing privilege escalation or state leakage. This approach ensures that even high-security Universes can run alongside low-security Universes without risk.
+2. Routing-Level Isolation
+Universe identity is determined during routing. Every request is resolved into a Universe context, and the router ensures that the targeted Page belongs to that Universe. If a request attempts to access a Page outside of its Universe, the system rejects the request immediately. Routing does not allow override mechanisms or shortcuts that could switch Universes mid-request. All transitions must occur through well-defined entry points. This prevents URL tampering attacks that attempt to probe internal Universe structures.
 
-In addition to isolation, the Universe Security Model defines strict entry rules. A request cannot directly target arbitrary Universe files. Every request must pass through the canonical routing mechanism, which determines the Universe context and validates that the requested Page exists within that Universe. If a request attempts to reach a Page that does not belong to the resolved Universe, the system immediately rejects it. This strict validation mechanism prevents unauthorized traversal and protects against URL-based probing attacks that aim to discover internal paths or test boundary weaknesses.
+A conceptual validation snippet:
 
-The model also enforces sanitization at the Universe boundary. Any context values passed from Pages to Layouts must be sanitized and cannot contain raw objects, references, or executable logic. Layouts remain completely independent from Page internals, and Pages cannot override Layout-level protections or inject unsafe data into the rendering pipeline. This protects against a class of attacks where rendering layers might inadvertently execute unsafe content or expose sensitive information at the document boundary.
+    if ($resolvedUniverse !== $page->universe) {
+        throw new RuntimeException("Cross-Universe access denied");
+    }
 
-Error handling also follows the Universe Security Model. If a Page within a Universe produces an error, the error cannot propagate into another Universe or reveal unrelated resources. Instead, the system redirects the request to the safe and isolated error-handling flow, using layouts designed specifically to avoid leaking internal structures or debugging information. Even in failure cases, the security model ensures predictable isolation and prevents attackers from gathering insight into cross-Universe behavior.
+Routing does not execute Page logic and cannot be manipulated by Page-level code.
 
-The security guarantees extend to shared components as well. Although shared components exist under /core/components/, these components must be pure utilities and are prohibited from retaining state, accessing global variables, or interacting with Universe-specific logic. This maintains purity and prevents the existence of hidden channels that could allow Universes to covertly influence each other. All shared components operate deterministically based only on their input arguments.
+3. Runtime Execution Isolation
+Once the routing phase determines the Universe, the entire execution context is locked. Pages cannot alter Universe context, override router decisions, or escalate privileges. The runtime environment is reconstructed on every request, ensuring stateless operation. Global mutable state is strictly forbidden. No shared execution memory exists between Universes, and no global registry can be used to pass information across boundaries. The only shared entities are pure, stateless components.
 
-By enforcing strict Universe boundaries, Origin-Core enables multi-tenant or multi-domain systems to coexist without requiring heavy sandboxing mechanisms. Each Universe behaves like an independent mini-application with its own identity but benefits from the shared structural advantages of the framework. This provides strong architectural safety without sacrificing performance or developer ergonomics.
+4. Input and State Isolation
+Request parameters, session information, cookies, and any internal request data remain strictly confined to the Universe handling the request. Universes do not share sessions, do not share authentication states, and do not share request-derived variables. Even if Universes operate under the same domain, the framework ensures that Pages see only the request context intended for their Universe.
 
-In summary, the Universe Security Model plays a critical role in ensuring that Origin-Core remains predictable, safe, and modular. By isolating Universes at both the code and runtime levels, enforcing strict routing rules, sanitizing context inputs, containing errors within their origin, and limiting shared utilities to pure stateless functions, the framework guarantees that no Universe can affect another. This allows developers to build complex multi-context applications while maintaining confidence that the internal behavior of each Universe remains protected and consistent.
-```
+5. Context Sanitization
+When Pages return context values (ctx) for Layout rendering, the Universe Security Model requires that all values be sanitized before leaving Page execution. Context may include user-safe display values such as title, language, theme, or navigation state. Forbidden values include raw request objects, database rows, ORM models, or any unsanitized input. This prevents data leakage at the rendering layer and ensures that Layouts receive only safe, presentation-level information.
+
+6. Error Containment
+Errors occurring in one Universe cannot propagate into another. When Page execution fails, the system forwards the request to the error-handling pipeline, which isolates the failure and produces a sanitized response. Error traces, internal variables, and Universe-specific logic are never exposed. The Error Layout renders a safe fallback document that does not reveal sensitive paths or system behaviors. Even severe runtime failures remain contained within their Universe context.
+
+7. Shared Components Security
+Shared components located in /core/components/ provide reusable logic across Universes but must remain pure and stateless. They cannot hold internal memory, access global state, read request variables, or depend on Universe-specific context. Their output must depend solely on their input arguments. This prevents back-channel communication between Universes and ensures deterministic behavior.
+
+A pure utility example:
+
+    function geo_distance(float $latA, float $lngA, float $latB, float $lngB): float {
+        // Pure math, no external dependencies
+        return $distance;
+    }
+
+Shared components act like mathematical functions: isolated, pure, and deterministic.
+
+8. Cross-Universe Safety Guarantees
+The Universe Security Model guarantees that:
+- No Universe can access another Universe’s files  
+- No Universe can read another Universe’s sessions or request context  
+- No Universe can invoke another Universe’s Pages  
+- No Universe can observe another Universe’s error behavior  
+- No Universe can share mutable state with another  
+- No Universe can use shared components to pass state or messages  
+
+These invariants apply consistently across the entire framework.
+
+9. Multi-Tenant and Multi-Domain Support
+Because Universes are isolated at both structural and runtime levels, Origin-Core naturally supports multi-tenant architectures. Each Universe can define its own Pages, rules, and identity while sharing the same framework and hosting environment. Isolation is achieved without virtualization or containerization, keeping the system lightweight while maintaining strict boundaries.
+
+The Universe Security Model provides the foundational safety guarantees required for Origin-Core to operate multiple independent contexts under a unified architecture. By enforcing structural isolation, routing-level validation, runtime purity, sanitized boundaries, and stateless shared components, the system ensures that no Universe can influence, leak into, or compromise another, regardless of scale or complexity.
