@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 12: Caching & Optimization Model
-
 Caching is deterministic and side-effect free. Cached output must equal the result of a fresh computation under identical inputs. Cache layers are isolated: runtime cache, filesystem cache, database cache, and module-level cache. Layers cannot share internal state or reference each other’s storage. Cache presence must not alter the correctness of system behavior. Removing any cache must not break functional execution.
 
 Runtime caching applies within a single request. Values stored in runtime cache expire at the end of the request and cannot persist. Runtime caching is used for computed configuration lookups, localization keys, and repeated deterministic operations. No component may store variable or user-specific data in runtime caches.
