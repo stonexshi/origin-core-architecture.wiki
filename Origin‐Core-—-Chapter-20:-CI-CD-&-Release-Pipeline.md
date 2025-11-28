@@ -25,3 +25,8 @@ CI/CD logs must be preserved and immutable. Logs must include build steps, test 
 Release metadata must be strictly defined. A release entry must contain version identifier, artifact hashes, source commit hash, build environment identity, module version mappings, and promotion timestamps. Metadata must not store nondeterministic fields such as transient container IDs or ephemeral environment values.
 
 The CI/CD & Release Pipeline ensures that Origin-Core evolves through a controlled, deterministic, and auditable release cycle. Build steps are reproducible, artifacts are immutable, validation is strict, and deployment is gated. No subsystem may bypass CI/CD rules or modify artifacts outside the pipeline.
+
+
+**Previous:** [Origin-Core — Chapter 19: Testing & Validation Model](./Origin-Core-Chapter-19-Testing-&-Validation-Model)  
+**Next:** [Origin-Core — Chapter 21: Monitoring & Observability](./Origin-Core-Chapter-21-Monitoring-&-Observability)
+
