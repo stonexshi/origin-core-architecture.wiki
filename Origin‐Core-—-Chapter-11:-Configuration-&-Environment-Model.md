@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 11: Configuration & Environment Model
-
 Configuration is immutable at runtime. All configuration values are loaded during bootstrap and cannot be modified by Universes, Pages, Modules, or Shared Components. Configuration sources include environment variables and static configuration maps. All values must undergo normalization, type enforcement, and validation before exposure to the runtime pipeline. Invalid configuration halts bootstrap with a deterministic failure mode.
 
 Environment identity is resolved before Universe routing. Environments are discrete and non-overlapping: development, staging, production, and domain-specific variants. Environment identity dictates logging thresholds, error visibility, cache behavior, feature flag availability, and diagnostic output. Environment-dependent branching is restricted to the configuration layer; business logic may not implement custom environment branches.
