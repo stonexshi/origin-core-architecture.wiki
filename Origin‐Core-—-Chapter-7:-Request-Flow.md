@@ -5,3 +5,8 @@ Flow begins with environment identity resolution, followed by routing, Universe 
 Each flow stage must generate deterministic artifacts for logging and observability. Errors must propagate as structured error objects. Layout application must follow fixed wrapping rules.
 
 A request must not leave behind residual state, cache mutations, or global variables. Each request represents a closed, reproducible execution cycle.
+
+
+**Previous:** [Origin-Core — Chapter 6: Routing Architecture](./Origin-Core-Chapter-6-Routing-Architecture)  
+**Next:** [Origin-Core — Chapter 8: Universe Security Model](./Origin-Core-Chapter-8-Universe-Security-Model)
+
