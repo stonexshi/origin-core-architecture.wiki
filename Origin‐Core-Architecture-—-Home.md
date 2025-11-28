@@ -87,3 +87,7 @@ https://github.com/stonexshi/origin-core-architecture/releases
 Issue Tracker:
 Use GitHub Issues to report bugs or request features.
 
+🚀 Start Here
+
+The best place to begin:
+➡ Go to “Introduction” (Next Page)
