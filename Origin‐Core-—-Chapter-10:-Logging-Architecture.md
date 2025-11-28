@@ -1,130 +1,117 @@
-The Logging Architecture in Origin-Core provides a deterministic, secure, and isolated method for recording system events without exposing sensitive information or allowing Universes to affect each other. Logging is treated as an infrastructure-level function rather than a Universe feature. This ensures that logs remain consistent, safe to store, and predictable across different environments, regardless of which Universe originated the event.
+The Logging Architecture in Origin-Core provides a deterministic, secure, and isolated method for recording system events without exposing sensitive information or allowing Universes to influence each other. Logging is an infrastructure-level function, not a Universe-level feature, ensuring that all logs remain consistent, safe to store, and predictable across environments.
 
 Step 1: Deterministic Log Locations
-Logs are written only to predefined, framework-controlled locations, such as:
+Logs are written only to predefined directories controlled by the framework:
 
 /core/logs/error.log
 /core/logs/runtime.log
 /core/logs/security.log
 
-Universes cannot modify these paths or redirect logs. This prevents malicious or compromised Universes from tampering with log data.
+Universes cannot modify, delete, or redirect these files. This prevents tampering and preserves log integrity.
 
 Step 2: Pure Logging Interface
-The framework exposes a logging function that Universes may call, but they cannot control its internals. A minimal logging interface:
+All Universes use a single, framework-provided logging function. They cannot inject custom writers or alter log format. A minimal implementation looks like:
 
 function core_log(string $type, string $message, array $ctx = []): void {
     $line = json_encode([
-        'time' => date('c'),
-        'type' => $type,
-        'msg'  => $message,
-        'ctx'  => $ctx,
+        'time' =&gt; date('c'),
+        'type' =&gt; $type,
+        'msg'  =&gt; $message,
+        'ctx'  =&gt; $ctx,
     ], JSON_UNESCAPED_SLASHES);
+
     file_put_contents(__DIR__ . "/logs/{$type}.log", $line . "\n", FILE_APPEND);
 }
 
-Universes may pass structured context, but they cannot:
-- change log format
-- change log file
-- inject executable code
-- bypass sanitization
+All context is sanitized and structured before being recorded.
 
-Step 3: Strict Sanitization Rules
+Step 3: Sanitization Rules
 Logs must never contain:
-- raw user passwords
-- session internals
-- tokens, cookies, CSRF values
-- unsanitized $_GET / $_POST data
-- stack traces in production mode
+- raw passwords
+- tokens, cookies, session IDs
+- stack traces in production
+- unsanitized request parameters
 - cross-Universe identifiers
 
-Only sanitized and structured data is allowed. This keeps logs auditable and safe for long-term storage.
+Only safe, structured metadata is allowed.
 
 Step 4: Log Categories
-Origin-Core uses the following log categories:
+Logs are divided into strictly separated channels:
 
-error       → unexpected failures or exceptions  
-runtime     → normal system activity (optional and minimal)  
-security    → authentication failures, suspicious patterns, rate limits  
-performance → slow requests or bottlenecks (optional)
+error       → unexpected failures, exceptions  
+runtime     → normal operational messages  
+security    → authentication failures, invalid requests  
+performance → slow request detection (optional)
 
-Each entry is isolated so cross-category contamination cannot occur.
+This separation improves clarity during debugging and auditing.
 
-Step 5: Exception Logging
-When Pages throw exceptions, the error is captured by the framework’s exception handler. The exception is recorded with sanitized detail:
+Step 5: Exception Capture
+When Pages or internal components throw exceptions, they are intercepted before reaching PHP's default handler:
 
 try {
     run_page();
 } catch (Throwable $e) {
     core_log('error', 'Page exception', [
-        'page' => $currentPage,
-        'file' => $e->getFile(),
-        'line' => $e->getLine(),
-        'code' => $e->getCode(),
+        'page' =&gt; $currentPage,
+        'file' =&gt; $e->getFile(),
+        'line' =&gt; $e->getLine(),
+        'code' =&gt; $e->getCode(),
     ]);
     render_error_page();
 }
 
-Notice that:
-- stack traces are removed in production
-- Universe names are not exposed
-- request parameters are not logged verbatim
-
-This prevents sensitive leakage and reduces attack surface.
+In production:
+- stack traces are removed,
+- sensitive details are stripped,
+- Universe boundaries are preserved.
 
 Step 6: Security Logging
-Security events are treated with high priority. Events include:
-- invalid login attempts
-- CSRF violations
-- malformed requests
-- suspicious rate-limit triggers
-
-Example:
+Security events such as CSRF violations, invalid authentication attempts, and rate-limit triggers are logged independently:
 
 core_log('security', 'CSRF violation', [
-    'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+    'ip' =&gt; $_SERVER['REMOTE_ADDR'] ?? null,
 ]);
 
-These logs are used for operational defense, not for user-facing diagnostics.
+These logs support threat detection without exposing sensitive user data.
 
 Step 7: Slow Request Monitoring
-To detect performance bottlenecks, Origin-Core optionally logs slow requests:
+Pages exceeding performance thresholds may be recorded:
 
 $start = microtime(true);
-$pageResult = run_page();
+$result = run_page();
 $cost = microtime(true) - $start;
 
-if ($cost > 0.5) {
+if ($cost &gt; 0.5) {
     core_log('performance', 'Slow request', [
-        'page' => $currentPage,
-        'ms'   => $cost * 1000,
+        'page' =&gt; $currentPage,
+        'ms'   =&gt; $cost * 1000,
     ]);
 }
 
-This keeps performance profiling independent of Page logic.
+This mechanism helps operators identify bottlenecks without modifying Page logic.
 
-Step 8: Log Integrity
-Logs are append-only. The system enforces:
-- no truncation
-- no in-place modification
-- no cross-log merging
+Step 8: Log Integrity Rules
+All logs follow:
+- append-only writing,
+- no truncation,
+- no merging,
+- no overwriting.
 
-This protects logs from tampering or malicious overwriting. Universe code never has file-write access to log files.
+Universe code never gains write-access to log files directly.
 
 Step 9: Buffered Writes for Production
-In high-load environments, logs may use buffered file handles for performance:
+In high-load systems, log files may use persistent handles to reduce overhead:
 
-static $handle = null;
-if ($handle === null) {
-    $handle = fopen('/core/logs/error.log', 'ab');
+static $h = null;
+if ($h === null) {
+    $h = fopen('/core/logs/error.log', 'ab');
 }
-fwrite($handle, $line . "\n");
+fwrite($h, $line . "\n");
 
-This avoids excessive file-open overhead.
+This optimization does not change log semantics.
 
-Step 10: Log Rotation (Deployment-Level)
-Origin-Core itself does not rotate logs; rotation is performed at the deployment level (e.g., Linux logrotate). This keeps the core simple while allowing operators to scale logging based on environment needs.
-
-Operators may rotate logs like:
+Step 10: Deployment-Level Log Rotation
+Origin-Core does not rotate logs internally. Rotation is handled by the deployment environment (e.g., Linux logrotate). Example configuration:
 
 /core/logs/*.log {
     daily
@@ -132,18 +119,16 @@ Operators may rotate logs like:
     compress
 }
 
-This maintains log hygiene without adding complexity to the framework.
+This design keeps the framework simple and avoids embedded scheduling logic.
 
 Final Summary
-The Logging Architecture of Origin-Core is defined by:
-- strict sanitization rules
-- immutable log categories
-- isolated Universe boundaries
-- deterministic file paths
-- append-only write model
-- integration with exception handling
-- support for performance and security analysis
-- no sensitive leakage
-- no dynamic or cross-Universe behavior
+The Logging Architecture of Origin-Core ensures:
+- strict isolation between Universes,
+- deterministic log structure,
+- safe and sanitized content,
+- consistent formatting,
+- append-only integrity,
+- compatibility with exception and performance monitoring,
+- zero risk of sensitive information leakage.
 
-Logs remain consistent, predictable, and safe, enabling reliable diagnostics without compromising system security. This structured approach supports long-term maintainability and operational clarity across all Universes.
+By separating logging from Universe logic and enforcing strict rules, Origin-Core delivers operational clarity, security, and reliability across all environments.
