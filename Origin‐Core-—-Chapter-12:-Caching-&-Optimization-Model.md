@@ -19,3 +19,8 @@ Optimization beyond caching is structural: pure functions in Shared Components, 
 Observability provides metrics on cache hits, misses, invalidation events, and regeneration. Diagnostics must not expose user data or secrets. Observability cannot alter cache behavior.
 
 Caching and optimization form a deterministic, environment-safe subsystem guaranteeing predictable performance, stable behavior, and reproducibility across all deployments.
+
+
+**Previous:** [Origin-Core — Chapter 11: Configuration & Environment Model](./Origin-Core-Chapter-11-Configuration-&-Environment-Model)  
+**Next:** [Origin-Core — Chapter 13: Extension & Module System](./Origin-Core-Chapter-13-Extension-&-Module-System)
+
