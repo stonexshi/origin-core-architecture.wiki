@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 4: Shared Components
-
 The Shared Components System is the reusable computation layer of Origin-Core.  
 Pages handle request logic, Layouts handle rendering, and Shared Components provide **stateless, deterministic business logic** shared across all Universes.
 
