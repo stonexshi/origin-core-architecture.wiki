@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 17: Module Integration Model
-
 The Module Integration Model defines how isolated modules participate in the global execution pipeline without violating determinism, isolation, or architectural boundaries. Integration occurs through explicitly defined interfaces. No module may integrate through implicit behavior, dynamic discovery, or global state inspection. Integration rules apply uniformly across all Universes, Pages, Layouts, and domain overlays.
 
 Module invocation is explicit. A module invocation must consist of: a stable module identifier, a version identifier, a normalized input structure, and a deterministic output structure. Modules cannot introspect caller identity or execution context beyond the provided input vector. The caller cannot modify module internals or override module behavior except through the extension hooks defined in the Extension System.
