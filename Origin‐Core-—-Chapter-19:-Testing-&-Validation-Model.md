@@ -27,3 +27,8 @@ Validation of CI/CD pipelines requires verifying that build outputs, artifact ha
 Validation of monitoring & observability requires confirming that metrics, logs, and health endpoints reflect deterministic system states. Observability outputs must not include nondeterministic fields beyond timestamps. Validation ensures monitoring cannot modify or influence execution behavior.
 
 The Testing & Validation Model ensures that Origin-Core operates as a deterministic, reproducible, and architecture-stable system. Validation rules apply across the entire execution pipeline and prohibit nondeterministic, stateful, or environment-dependent behavior. A system that fails validation tests is considered non-compliant and cannot be deployed to production.
+
+
+**Previous:** [Origin-Core — Chapter 18: Deployment & Environment Model (Extended)](./Origin-Core-Chapter-18-Deployment-&-Environment-Model-Extended)  
+**Next:** [Origin-Core — Chapter 20: CI/CD & Release Pipeline](./Origin-Core-Chapter-20-CI-CD-&-Release-Pipeline)
+
