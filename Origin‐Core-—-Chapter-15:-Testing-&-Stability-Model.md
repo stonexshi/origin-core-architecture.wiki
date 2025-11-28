@@ -19,3 +19,8 @@ Concurrency stability tests simulate concurrent request execution. Shared Compon
 Boundary and exhaustion tests validate system behavior under constrained resources. Reduced memory, limited CPU, restricted file handles, and full disk scenarios must not cause undefined behavior. The system must fail with deterministic, structured errors. Logging and caching layers must degrade gracefully.
 
 The Testing & Stability Model enforces strict verification across all layers. A component is considered production-ready only after passing reproducibility, determinism, integration, regression, stability, environment, performance, error-path, concurrency, and boundary tests. All failures must be deterministic, reproducible, and diagnosable through structured logs. Stability is defined as the absence of hidden state, timing dependencies, or inconsistent behavior across repeated executions. No subsystem is exempt from these requirements.
+
+
+**Previous:** [Origin-Core — Chapter 14: Asset Pipeline & Front-End Delivery Model](./Origin-Core-Chapter-14-Asset-Pipeline-&-Front-End-Delivery-Model)  
+**Next:** [Origin-Core — Chapter 16: Deployment & Environment Model](./Origin-Core-Chapter-16-Deployment-&-Environment-Model)
+
