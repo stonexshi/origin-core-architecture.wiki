@@ -23,3 +23,8 @@ Dashboards and external visualization layers must operate on exported metrics on
 Monitoring intervals, sampling rules, aggregation strategies, and retention policies must remain static per environment. Environment changes require redeployment. Runtime modifications are prohibited. Observability configuration must be validated during bootstrap.
 
 The Monitoring & Observability model ensures that all insights into Origin-Core behavior remain deterministic, read-only, and architecturally isolated. Observability never alters execution correctness, never introduces side effects, and never leaks sensitive data. All visibility into the system must be obtained through controlled, stable, and reproducible mechanisms compliant with Origin-Core invariants.
+
+
+**Previous:** [Origin-Core — Chapter 20: CI/CD & Release Pipeline](./Origin-Core-Chapter-20-CI-CD-&-Release-Pipeline)  
+**Next:** [Origin-Core — Chapter 22: Multi-Domain Hosting Model](./Origin-Core-Chapter-22-Multi-Domain-Hosting-Model)
+
