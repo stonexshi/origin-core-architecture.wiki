@@ -1,39 +1,25 @@
-The Monitoring & Observability model in Origin-Core defines how the system provides insight into runtime behavior, performance patterns, and error conditions across Universes without compromising isolation or architectural simplicity. Observability is designed as a read-only layer that gathers signals from the system without altering the behavior of Pages, Layouts, or shared components. Origin-Core emphasizes lightweight instrumentation that avoids overhead, ensuring that monitoring can remain active even on high-traffic deployments without affecting performance.
+The Monitoring & Observability model defines the rules for extracting deterministic, machine-parseable system state from Origin-Core without introducing runtime side effects. Observability must not modify execution flow, influence caching, alter routing, or leak sensitive information. Monitoring outputs are read-only projections of internal state and must remain stable across deployments.
 
-The foundation of observability is the principle that every request produces measurable signals. These include timestamps, route resolution details, execution duration, memory usage, and error outcomes. Because Pages are stateless and deterministic, each request produces predictable and self-contained telemetry. The system records these metrics externally, maintaining a strict boundary that prevents Universes from influencing observability pipelines. This separation ensures that even malicious or malfunctioning Universes cannot interfere with monitoring logic.
+Observability exposes metrics, logs, and health signals through deterministic interfaces. Each metric must have a fixed name, fixed unit, and fixed calculation rule. Metrics cannot depend on nondeterministic timing intervals, concurrency conditions, or partial request states. Metric generation must be atomic and free of race conditions. Metrics cannot inspect or mutate internal state beyond designated observers.
 
-A minimal instrumentation snippet for timing might look like:
+Health endpoints provide binary or enumerated liveness indicators. Liveness checks confirm that the request pipeline, routing table, module registry, configuration state, and cache subsystem remain structurally intact. Liveness endpoints must not compute expensive operations or load dynamic content. Failure states must map deterministically to predefined error codes. Liveness does not include business logic validation.
 
-$start = microtime(true);
-$out = $page->run($request);
-$time = microtime(true) - $start;
-log_metric("page.exec_time", $time);
+Readiness endpoints validate that the system can handle incoming traffic. Readiness examines configuration integrity, module registration completeness, cache regeneration status, and environment identity resolution. Readiness must not perform module execution or database mutation. Readiness results must remain stable under repeated calls. A node must reject traffic until readiness passes.
 
-This records execution time without introducing coupling to the Page logic. Metrics are stored externally and are never visible to Pages or Layouts, preserving architectural purity.
+Metrics collection must remain segregated from request execution. Metrics cannot introduce latency into the request pipeline. Metrics must be aggregated asynchronously or on-demand using precomputed counters. Metrics must not include user identifiers, session tokens, request payloads, or sensitive environment data. Metric dimensions must remain stable across versions.
 
-Error signals form another critical dimension of observability. When a Page or component fails, the system writes a sanitized error entry including category, timestamp, and location. Error logs never contain stack traces or sensitive request data, aligning with the security model. They allow operators to detect patterns such as repeated failures, Universe-specific issues, or invalid user traffic. Because errors are classified at the moment of capture, dashboards and alerting systems can distinguish between framework failures, user-input issues, external dependency outages, and permission violations.
+Log-based observability relies on structured logs produced by the logging subsystem. Logs must contain deterministic fields: timestamp, severity, component, request_id, and message payload. Observability tools must not modify logs. Parsing rules must remain stable across updates. Observability layers must not infer behavior from nondeterministic text patterns.
 
-Performance monitoring is intentionally simple. Since the framework avoids middleware stacks, dependency injection layers, and dynamic mapping, the number of moving parts remains low. Key performance indicators include request duration, routing time, database latency, and layout rendering cost. Origin-Core encourages direct measurement of these values rather than relying on synthetic metrics or inferred estimates.
+Tracing is restricted to deterministic segments of the pipeline. Span identifiers must derive from request identifiers or deterministic hash functions. Tracing must not record stack values, memory addresses, or nondeterministic runtime details. Traces cannot alter execution or inject timing hooks. Tracing is disabled in environments where deterministic output is required unless explicitly configured.
 
-A simple latency log might include:
+Resource monitoring includes CPU, memory, disk, and IO usage. Measurements must be obtained through stable OS interfaces. Resource metrics must not be tied to a single request and must reflect system-level state. Monitoring components must not react to resource changes; they only observe. Thresholds for alerts must remain stable and defined in configuration.
 
-log_metric("db.query_time", $t_query);
-log_metric("layout.render", $t_layout);
+Distributed monitoring across multi-node clusters requires synchronized observation windows. Nodes must generate metrics with consistent timestamp formats and aligned sampling intervals. Observability must reject nodes with clock drift exceeding thresholds. Observability aggregation must operate without modifying node state or triggering communication loops.
 
-These metrics generate clear visibility into bottlenecks. Because the performance model prioritizes stateless execution and deterministic routing, anomalies are easy to detect and trace.
+Security rules apply to observability. Observability endpoints may not expose secrets, internal configuration, module-level flags, migration states, or cache contents. Unauthorized access must result in deterministic rejection. Observability artifacts must be sanitized before leaving the environment boundary.
 
-Observability also includes availability monitoring. Basic health checks confirm that the framework can route requests, instantiate Pages, and render layouts. These checks are intentionally minimal to reduce false positives. A health endpoint might simply test:
+Dashboards and external visualization layers must operate on exported metrics only. Visualization tools must not execute logic inside the system. Exported metrics must follow stable schemas and must not vary based on client caller. Visualization drift indicates schema instability and must be corrected through versioned metric definitions.
 
-php -r "require 'core/router.php'; route('/health');"
+Monitoring intervals, sampling rules, aggregation strategies, and retention policies must remain static per environment. Environment changes require redeployment. Runtime modifications are prohibited. Observability configuration must be validated during bootstrap.
 
-If routing succeeds and returns a valid Page reference, the system is considered healthy. Since health checks do not rely on database connections or Universe internals, they remain accurate indicators of core framework stability.
-
-Distributed monitoring models, such as multi-node deployments, benefit from Origin-Core’s isolation guarantees. Each server independently records telemetry, and aggregation occurs externally. No Universe can read or modify monitoring data stored by another server, maintaining audit integrity. Logs and metrics are pushed through append-only channels, preventing tampering or accidental overwrites.
-
-Dashboards remain external to the framework. Origin-Core does not embed UI-level analytics or introspection APIs because they would violate the isolation model. Instead, external tools consume logs and metrics through standardized formats. This modularity allows operators to integrate with Prometheus, ELK, CloudWatch, Grafana, or any other monitoring ecosystem without modifying Universe code.
-
-Alerting is handled similarly. An operator configures threshold triggers based on metrics such as error rate spikes, latency increases, high memory consumption, or route failures. Origin-Core itself does not contain alerting logic; it only emits raw signals. This approach prevents coupling between operational workflows and application logic.
-
-Tracing is supported at the level of correlation IDs. Each request is assigned a unique identifier and propagated through logging entries. This enables reconstruction of request flows across Universes or layers without exposing sensitive data. Because each Page is independently executed, distributed tracing becomes a sequence of isolated segments rather than a monolithic dependency graph, making debugging more intuitive.
-
-In summary, the Monitoring & Observability model of Origin-Core prioritizes clarity, safety, isolation, and simplicity. Metrics remain external, errors are sanitized, overhead is minimal, and Universes remain incapable of influencing or corrupting monitoring data. By combining lightweight instrumentation, deterministic telemetry, external dashboards, and strict separation of concerns, Origin-Core enables deep operational visibility without compromising architecture or performance.
+The Monitoring & Observability model ensures that all insights into Origin-Core behavior remain deterministic, read-only, and architecturally isolated. Observability never alters execution correctness, never introduces side effects, and never leaks sensitive data. All visibility into the system must be obtained through controlled, stable, and reproducible mechanisms compliant with Origin-Core invariants.
