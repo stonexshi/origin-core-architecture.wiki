@@ -1,17 +1,133 @@
-The Layout System provides the complete visual frame into which every Page in Origin-Core is rendered. While Pages focus on computing logic and generating the content fragment, Layouts are responsible for wrapping that fragment inside a consistent, predictable, secure, and theme-aware HTML structure. This separation ensures that business logic never leaks into the presentation layer and that presentation concerns never affect the logic layer. Pages never return full HTML documents; they return only the content body. The Layout then transforms that content into a fully formed HTML document with all global UI elements included.
+The Layout System defines how Origin-Core constructs the full HTML document that surrounds every Page. While Pages focus exclusively on computing logic and generating the inner content fragment, Layouts determine the outer structure, global UI elements, metadata, theming, and document-level security. This strict separation ensures that business logic never leaks into presentation and that presentation logic never interferes with the computation performed by Pages. A Page returns only its content body; the Layout transforms that body into a complete HTML document.
 
-All layout files reside in the directory /core/layouts/. Common layouts include base.php, clean.php, admin.php, auth.php, and error.php. Each file defines a single layout function whose name matches the file name, such as layout_base or layout_admin. This convention keeps the system deterministic and avoids unnecessary configuration. The layout loader, found in /core/layouts/loader.php, receives the name of the layout, sanitizes it, resolves the file path, loads the file, verifies that the required function exists, and then executes it. The loader follows a simple conceptual interface: use_layout(name, html, ctx). The html argument contains the final Page-generated content fragment, while ctx contains only the minimal contextual information needed by the Layout, such as the title, language, theme, metadata, or public user fields.
+1. Purpose and Role of Layouts  
+Layouts exist to provide a consistent, predictable, and secure presentation frame for all Universes. They include global navigation, headers, footers, meta tags, CSS and JS bundles, and any other visual chrome that must remain uniform across multiple Pages. Pages do not decide how the document shell looks; they only produce the content to be placed into it. This separation makes the UI easier to evolve without touching business logic and makes the logic easier to refactor without worrying about HTML structure.
 
-A Layout receives the content fragment and inserts it into a specific region in its HTML skeleton, typically the main element of the document. This is known as the content slot principle. Pages do not know where their content will be placed and Layouts do not know how the content was produced. This strict boundary prevents coupling between layers and ensures predictable behavior across Universes. Layouts control the outer structure, including the html, head, and body elements. They define global metadata, load CSS and JS bundles, implement navigation bars, sidebars, headers, footers, and enforce consistent typography and spacing. Pages do not have the ability to load global assets or define the document root; such responsibilities belong exclusively to Layouts.
+2. Directory Structure and Naming Rules  
+All Layouts reside in the directory /core/layouts/. Each layout is implemented as a single PHP file that defines exactly one layout function. The naming rule is deterministic: base.php must define layout_base(), admin.php must define layout_admin(), auth.php must define layout_auth(), and so on. This convention allows the framework to load Layouts without configuration files or dynamic lookups. Typical files include:
 
-Because ctx may contain user-controlled data, layouts must escape all dynamic values before inserting them into HTML. Layouts must never read from $_GET, $_POST, $_COOKIE, or $_SESSION. They must not query the database, embed business logic, or contain any domain-specific conditions. Layouts are pure, stateless wrappers that produce the final document. Typical ctx values may include title, lang, theme, nav_active, or public display fields. Forbidden values include database objects, ORM models, session internals, request parameters, raw user input, or secrets. The content of ctx must always be sanitized by Pages before being passed to the Layout.
+- /core/layouts/base.php  
+- /core/layouts/clean.php  
+- /core/layouts/admin.php  
+- /core/layouts/auth.php  
+- /core/layouts/error.php  
+- /core/layouts/loader.php  
 
-Origin-Core ships with several built-in layouts, each optimized for a different purpose. The Base Layout is used for most public-facing and application pages; it includes navigation, footer, and global assets. The Clean Layout provides a minimal structure and is suitable for documentation or legal pages where heavy chrome would distract from reading. The Auth Layout focuses on login and signup flows and typically presents a centered card for better readability and focus. The Admin Layout offers a sidebar, a top bar, and a structured workspace for dashboards, logs, and administrative interfaces. The Error Layout is a special-purpose fallback that must never leak sensitive details; it provides a safe, minimal interface used for 4xx and 5xx error pages, even when the rest of the system is unstable.
+This structure keeps the Layout System discoverable and simple to navigate, even as the project grows.
 
-Security is central to the Layout System’s design. Layouts form the last step before the HTML is delivered to the client and therefore must never expose stack traces or diagnostic information in production. They must avoid inline scripts that incorporate dynamic values and must remain compatible with Content Security Policies. Layouts must treat all ctx fields as untrusted unless proven otherwise and escape them appropriately. By ensuring that Layouts do not read request-level data, the system avoids accidental exposure of sensitive information and maintains a strict read-only presentation boundary.
+3. The Layout Loader (use_layout)  
+The layout loader serves as the single entry point for turning a Page’s content into a final document. It receives three inputs: the layout name, the HTML fragment generated by a Page, and a sanitized context array. Conceptually its interface is:
 
-Layout development follows several best practices. Layouts should remain concise, typically between fifty and two hundred lines, to remain readable and maintainable. If the layout grows too large, partials such as header, footer, or sidebar structures may be extracted into separate separate files within the layouts directory. Global stylesheets and scripts must be included at the layout level so that Pages remain lightweight and focused solely on content generation. The ctx array should be kept minimal and sanitized to avoid loading unnecessary complexity into Layouts. Maintaining consistency in spacing, typography, theming, and interaction patterns across Layouts ensures that all Pages feel part of a unified Origin-Core environment.
+    use_layout(string $name, string $html, array $ctx): string
 
-The rendering pipeline is straightforward. A Page receives a request, performs logic, loads data, and produces a content fragment. It then returns the name of the layout to use and the ctx to be applied. The renderer takes the content fragment and calls use_layout with the chosen layout and the ctx. The layout function wraps the content into a full HTML document. This document is then sent to the client. Because Pages do not know how Layouts are structured, and Layouts do not know how Pages generate content, both layers remain independent and interchangeable.
+A typical implementation of the loader looks like this:
 
-In conclusion, the Layout System is the foundational element of Origin-Core’s presentation layer. It provides structural consistency, enforces strict separation from business logic, establishes a secure rendering boundary, and ensures that Universes can operate independently without fragmenting the user experience. By keeping Layouts pure, stateless, and deterministic, Origin-Core achieves maintainability, scalability, and architectural clarity across the entire platform.
+    function use_layout(string $name, string $html, array $ctx): string {
+        $safe = preg_replace('/[^a-z0-9_]/i', '', $name);
+        $file = __DIR__ . '/' . $safe . '.php';
+        if (!is_file($file)) {
+            throw new RuntimeException("Layout not found: " . $safe);
+        }
+        require_once $file;
+        $fn = 'layout_' . $safe;
+        if (!function_exists($fn)) {
+            throw new RuntimeException("Layout function missing: " . $fn);
+        }
+        return $fn($html, $ctx);
+    }
+
+The loader never embeds business logic; it only resolves files, validates the function, and delegates rendering.
+
+4. The Content Slot Principle  
+Layouts follow the content slot principle: Pages generate content; Layouts decide where that content is placed. A Layout defines the outer HTML skeleton and exposes a single “slot” where the Page’s HTML is injected. A simplified base layout might look like this:
+
+    function layout_base(string $content, array $ctx): string {
+        $lang  = isset($ctx['lang'])  ? (string)$ctx['lang']  : 'en';
+        $title = isset($ctx['title']) ? (string)$ctx['title'] : 'Origin-Core';
+        $lang  = htmlspecialchars($lang,  ENT_QUOTES, 'UTF-8');
+        $title = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+
+        return "<!doctype html>
+<html lang=\"{$lang}\">
+<head>
+  <meta charset=\"utf-8\">
+  <title>{$title}</title>
+  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
+  <link rel=\"stylesheet\" href=\"/assets/base.css\">
+</head>
+<body>
+  <header class=\"site-header\">
+    <!-- global navigation -->
+  </header>
+  <main class=\"site-main\">
+    {$content}
+  </main>
+  <footer class=\"site-footer\">
+    <!-- global footer -->
+  </footer>
+  <script src=\"/assets/base.js\"></script>
+</body>
+</html>";
+    }
+
+The Page never manipulates html, head, or body; it only controls what goes into the main region.
+
+5. Responsibilities and Boundaries  
+Layouts fully control the outer document and shared UI elements. They define:
+
+- The html, head, and body structure  
+- Global meta tags and SEO-related attributes  
+- Inclusion of CSS and JS bundles  
+- Navigation bars, sidebars, headers, and footers  
+- Theme variables such as light or dark mode  
+- Accessibility attributes such as lang and aria roles  
+
+However, Layouts must not:
+
+- Access $_GET, $_POST, $_COOKIE, or $_SESSION directly  
+- Query the database or perform domain logic  
+- Inspect raw request parameters or internal error objects  
+- Decide business rules or authorization outcomes  
+
+Layouts are pure rendering shells. They receive only the content and a limited, sanitized context and then return a string of HTML.
+
+6. Context Rules (ctx)  
+The context array provides Layouts with additional information required for rendering, such as the document title, current language, active navigation item, and safe display fields. Examples of valid ctx entries include title, lang, theme, nav_active, and public display names. Forbidden ctx contents include raw database rows, ORM objects, request objects, unsanitized input strings, or secrets. Pages are responsible for sanitizing ctx before returning it; Layouts are responsible for escaping ctx before embedding it in HTML. This double layer of protection helps avoid accidental data exposure.
+
+7. Standard Layout Types  
+Origin-Core includes several reusable Layouts that cover common needs:
+
+- Base Layout: Used for normal application pages; includes navigation, footer, and global assets.  
+- Clean Layout: Minimal structure, typically used for documentation, reading-focused views, or legal pages.  
+
+      function layout_clean(string $content, array $ctx): string {
+          $title = isset($ctx['title']) ? (string)$ctx['title'] : 'Origin-Core';
+          $title = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+          return "<!doctype html>
+<html>
+<head>
+  <meta charset=\"utf-8\">
+  <title>{$title}</title>
+</head>
+<body>
+  {$content}
+</body>
+</html>";
+      }
+
+- Auth Layout: Focused on login and signup flows, usually placing content in a centered card.  
+- Admin Layout: Provides a sidebar, top bar, and main workspace area for dashboards and administrative tools.  
+- Error Layout: A highly controlled layout used to render error pages without leaking stack traces or sensitive internal paths.
+
+These Layouts share the same structural rules but differ in how they arrange content and which global elements they include.
+
+8. Security Considerations  
+Because Layouts form the final HTML boundary, they play a key role in security. All ctx values must be escaped before being printed. Layouts must not embed raw exception messages in production, must not construct inline script blocks with dynamic content, and must be compatible with Content Security Policy settings. The Error Layout, in particular, must remain minimal and stable, revealing as little as possible about internal structures while still providing a clear user-facing message. By keeping Layouts stateless and free of request-level access, Origin-Core reduces the attack surface at the presentation layer.
+
+9. Best Practices  
+Layouts should remain concise and focused. When a layout grows beyond a reasonable size, common structures can be extracted into partials such as header, footer, or sidebar snippets stored within the layouts directory or a dedicated partials directory. All Pages that share the same overall presentation should reuse the same Layout, rather than reimplementing their own document structure. The context array should remain small and predictable so that Layouts are easy to reason about and test. Keeping the Layout System simple, deterministic, and consistent across Universes makes the overall UI layer easier to maintain.
+
+10. Integration in the Rendering Pipeline  
+The Layout System is the final step in the rendering pipeline. After a request passes routing, security checks, and Page execution, the Page returns its HTML fragment and desired layout name. The renderer calls use_layout with that information and receives the final HTML document. The browser never sees Page-only output; it always receives fully composed documents generated through Layouts. Because Pages and Layouts are strictly separated, Universes can evolve their internal logic without breaking the presentation shell and can update the presentation shell without rewriting business logic.
+
+The Layout System ultimately serves as the structural backbone of the Origin-Core presentation layer. By enforcing deterministic naming rules, clearly separating concerns between Pages and Layouts, and keeping Layouts pure and stateless, Origin-Core ensures a consistent, secure, and maintainable way to render user-facing documents across every Universe.
