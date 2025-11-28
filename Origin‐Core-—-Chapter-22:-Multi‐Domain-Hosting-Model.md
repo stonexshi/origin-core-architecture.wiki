@@ -25,3 +25,8 @@ Error handling must remain domain-scoped. Domain A errors cannot produce or modi
 Multi-domain shutdown and startup must be deterministic. Each domain must load configuration overlays, routing tables, module manifests, and asset bundles independently. Startup failure in one domain must not prevent other domains from activating. Shutdown must flush only domain-specific states.
 
 The Multi-Domain Hosting Model ensures strict boundary separation, deterministic configuration identity, stable route mapping, isolated modules, independent assets, and domain-scoped security rules. No subsystem may leak state, rules, or runtime effects across domain boundaries. All domains operate as isolated logical universes under a unified deployment unit without compromising architectural integrity.
+
+
+**Previous:** [Origin-Core — Chapter 21: Monitoring & Observability](./Origin-Core-Chapter-21-Monitoring-&-Observability)  
+**Next:** [Origin-Core — Chapter 23: Versioning & Backwards Compatibility](./Origin-Core-Chapter-23-Versioning-&-Backwards-Compatibility)
+
