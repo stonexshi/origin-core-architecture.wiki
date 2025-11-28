@@ -13,3 +13,8 @@ The environment model ensures deterministic bootstrapping. Bootstrap loads confi
 Configuration introspection is restricted. Non-sensitive metadata may be exposed to administrators for debugging. Secrets, internal thresholds, and environment host details cannot be exposed. Introspection endpoints are read-only and must not mutate configuration state.
 
 The configuration and environment model ensures stable execution across deployments, reproducible system behavior, and strict separation of configuration concerns from business logic. All components must treat configuration as authoritative, immutable, and centralized.
+
+
+**Previous:** [Origin-Core — Chapter 10: Logging Architecture](./Origin-Core-Chapter-10-Logging-Architecture)  
+**Next:** [Origin-Core — Chapter 12: Caching & Optimization Model](./Origin-Core-Chapter-12-Caching-&-Optimization-Model)
+
