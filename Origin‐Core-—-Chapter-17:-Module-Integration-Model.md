@@ -23,3 +23,8 @@ Performance boundaries must be enforced. Modules must not perform long-blocking 
 Domain overlays must not alter module behavior. Modules receive the same deterministic behavior regardless of domain unless explicitly configured through module-level domain overlays. Any overlay must be static, declarative, and validated during bootstrap. Domain overlays must not introduce nondeterministic behavior or state drift.
 
 Module Integration ensures that optional capabilities attach to Origin-Core without undermining isolation, determinism, or execution stability. Integration is defined by explicit adapters, strict API contracts, version locking, static registration, stable execution order, and controlled error propagation. No module may alter system invariants or interact with other modules outside the defined integration layer.
+
+
+**Previous:** [Origin-Core — Chapter 16: Deployment & Environment Model](./Origin-Core-Chapter-16-Deployment-&-Environment-Model)  
+**Next:** [Origin-Core — Chapter 18: Deployment & Environment Model (Extended)](./Origin-Core-Chapter-18-Deployment-&-Environment-Model-Extended)
+
