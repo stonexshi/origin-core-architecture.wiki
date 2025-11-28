@@ -23,3 +23,8 @@ Runtime environment switching is controlled and restricted. Changing ORIGIN_ENV 
 Deployment logging is mandatory. Each deployment action must generate structured logs containing action identifiers, artifact hashes, environment identifiers, version metadata, and integrity results. Deployment logs must not contain secrets. Logs must remain machine-parseable for inspection and audit.
 
 The Deployment & Environment Model guarantees that Origin-Core operates as a reproducible, environment-stable system. Deployment correctness requires deterministic artifacts, immutable configuration, stable file-system layout, strict migration sequencing, safe rollback paths, and consistent module registration. No subsystem may bypass deployment rules or perform environment mutation outside the controlled deployment pipeline.
+
+
+**Previous:** [Origin-Core — Chapter 15: Testing & Stability Model](./Origin-Core-Chapter-15-Testing-&-Stability-Model)  
+**Next:** [Origin-Core — Chapter 17: Module Integration Model](./Origin-Core-Chapter-17-Module-Integration-Model)
+
