@@ -19,3 +19,8 @@ Asset dependencies must be static. The pipeline resolves dependency graphs durin
 Localization assets follow the same rules. Language bundles are static JSON files with deterministic hashing. Bundles cannot be generated at request time. Each bundle must remain stable across environments except when content changes.
 
 The Asset Pipeline & Front-End Delivery Model ensures deterministic asset generation, immutable delivery, reproducible builds, and stable client behavior across all environments. It guarantees predictable performance and integrity regardless of deployment configuration.
+
+
+**Previous:** [Origin-Core — Chapter 13: Extension & Module System](./Origin-Core-Chapter-13-Extension-&-Module-System)  
+**Next:** [Origin-Core — Chapter 15: Testing & Stability Model](./Origin-Core-Chapter-15-Testing-&-Stability-Model)
+
