@@ -21,3 +21,8 @@ Extensibility must remain controlled. Third-party or domain-specific modules mus
 Evolution must remain auditable. All architectural changes must be traceable through version metadata, migration logs, validation outputs, and deterministic audit trails. Auditability ensures that future evolution does not break system guarantees or introduce silent regressions.
 
 The design philosophy mandates that Origin-Core remain a deterministic, isolated, secure, modular, and reproducible architecture. All future enhancements must respect system invariants and preserve structural integrity. The roadmap prioritizes stability over feature proliferation, correctness over convenience, and determinism over unbounded flexibility. No future subsystem may violate these foundational principles.
+
+
+**Previous:** [Origin-Core — Chapter 23: Versioning & Backwards Compatibility](./Origin-Core-Chapter-23-Versioning-&-Backwards-Compatibility)  
+**Next:** [Origin-Core — Chapter 25: System Validation Model](./Origin-Core-Chapter-25-System-Validation-Model)
+
