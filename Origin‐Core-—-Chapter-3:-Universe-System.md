@@ -5,3 +5,8 @@ A Universe does not mutate during runtime. Universe identity is resolved once pe
 Universes isolate concerns. A Universe cannot access another Universe’s Pages, security settings, or assets. Shared data is permitted only through Shared Components or versioned modules. Universe-level behavior must be reproducible across deployments, domains, and environments.
 
 No dynamic Universe creation is allowed. Universe definitions must remain static, versioned, and validated during bootstrap. Universe interaction is prohibited; cross-boundary behavior must occur through explicit compatibility layers or domain overlays defined at build time.
+
+
+**Previous:** [Origin-Core — Chapter 2: Architecture Overview](./Origin-Core-Chapter-2-Architecture-Overview)  
+**Next:** [Origin-Core — Chapter 4: Page System](./Origin-Core-Chapter-4-Page-System)
+
