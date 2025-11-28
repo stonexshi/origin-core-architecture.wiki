@@ -11,9 +11,10 @@ All user-facing error responses are rendered through a specialized Error Layout.
 
     function layout_error(string $content, array $ctx): string {
     $title = htmlspecialchars($ctx['title'] ?? 'Error', ENT_QUOTES, 'UTF-8');
-    return "<!doctype html>
-<html>
-<head>
+    
+   return "<!doctype html>
+   <html>
+   <head>
   <meta charset=\"utf-8\">
   <title>{$title}</title>
 </head>
