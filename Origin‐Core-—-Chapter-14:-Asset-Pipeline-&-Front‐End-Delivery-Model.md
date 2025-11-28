@@ -1,157 +1,23 @@
-The Asset Pipeline & Front-End Delivery Model in Origin-Core defines how CSS, JavaScript, images, and static resources are organized, versioned, and delivered without relying on heavy bundlers or complex build systems. The framework follows a minimalistic, deterministic, and cache-friendly approach that prioritizes clarity, stability, and performance.
+# Origin-Core — Chapter 14: Asset Pipeline & Front-End Delivery Model
 
-Step 1: Deterministic Asset Locations
-Assets live in stable, predictable paths:
+The Asset Pipeline & Front-End Delivery Model defines how static assets are compiled, versioned, delivered, and invalidated across all environments. Assets include stylesheets, scripts, images, fonts, and precompiled layout fragments. The pipeline produces deterministic outputs from deterministic inputs; no asset may depend on runtime state, environment variables, or non-reproducible transformations.
 
-/assets/css/
-/assets/js/
-/assets/img/
-/assets/vendor/
+Assets are immutable once built. Each asset is assigned a content-based hash identifier. The hash must change only when the asset content changes. Clients must request assets through hash-based URLs, ensuring that cache invalidation is driven exclusively by content changes and not by time-based heuristics. Assets cannot be served without hashes in production environments.
 
-Modules may also provide assets under:
+The pipeline compiles assets using static tools executed during build time. No dynamic compilation is allowed during request handling. Asset transforms must be purely functional, given the same source files, producing identical outputs across environments. Non-deterministic build steps are prohibited.
 
-/modules/payment/assets/
-/modules/analytics/assets/
+Asset delivery uses immutable caching headers. Clients must receive Cache-Control: immutable and long-lived expiration timestamps. The system may not issue weak validators or heuristic caching rules. Delivery must remain identical regardless of domain identity unless overlays explicitly specify alternative branding assets.
 
-Layouts load module assets intentionally, ensuring no global pollution.
+Compression is optional but must remain deterministic. If compression is enabled, compressed outputs must be precomputed at build time. Dynamic compression during requests is prohibited in production. Compression variations cannot affect the hash identity of assets.
 
-Step 2: No Build Tools Required
-Origin-Core does not require:
-- Webpack,
-- Vite,
-- Laravel Mix,
-- npm-based bundlers.
+The file server must serve static assets directly without invoking Universe logic, routing logic, module processing, or layout rendering. Asset requests must bypass the entire PHP execution stack. If the system is deployed behind a CDN, CDN behavior must remain transparent to the correctness of the asset pipeline.
 
-Developers may use them optionally, but the core remains independent and functional without any build steps.
+Invalidation occurs through content regeneration. Removing or replacing an asset source file requires rebuilding the asset pipeline. Old assets may remain available for legacy clients but must not be referenced by new builds. Asset deletion must not break existing clients, as hashed URLs guarantee long-term stability.
 
-This keeps front-end delivery simple and deployment-friendly.
+Front-end delivery follows deterministic loading rules. Scripts must be loaded with integrity attributes derived from content hashes. Stylesheets must not execute dynamic imports that depend on runtime conditions. Client-side caching behavior must not rely on cookies or user-specific logic.
 
-Step 3: Versioned Asset Strategy
-Assets include version query strings or content hashes to ensure safe browser caching:
+Asset dependencies must be static. The pipeline resolves dependency graphs during build time and embeds or links required components accordingly. Circular dependencies are prohibited. Any missing dependency must cause deterministic build failure.
 
-<link rel="stylesheet" href="/assets/css/base.css?v=3">
-<script src="/assets/js/app.js?v=7"></script>
+Localization assets follow the same rules. Language bundles are static JSON files with deterministic hashing. Bundles cannot be generated at request time. Each bundle must remain stable across environments except when content changes.
 
-In production, assets may be fingerprinted:
-
-/assets/css/base.83af20.css
-/assets/js/app.129f9d.js
-
-Layouts include these paths explicitly, enabling long-term client caching.
-
-Step 4: No Automatic Injection
-Origin-Core never auto-injects CSS/JS into Layouts. All asset inclusion is intentional. This prevents:
-- hidden dependencies,
-- unpredictable front-end behavior,
-- module assets loading in wrong Universes.
-
-Step 5: Layout-Level Asset Loading
-Layouts control which assets appear in the final document:
-
-function layout_base(string $content, array $ctx): string {
-    return "&lt;!doctype html&gt;
-&lt;html&gt;
-&lt;head&gt;
-  &lt;meta charset='utf-8'&gt;
-  &lt;link rel='stylesheet' href='/assets/css/base.css'&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  {$content}
-  &lt;script src='/assets/js/app.js'&gt;&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;";
-}
-
-Pages cannot load assets directly. They only return content fragments.
-
-Step 6: Asset Isolation per Universe
-Universes may include Universe-local assets:
-
-/universe/shop/assets/shop.css
-
-Layouts decide whether to load Universe assets:
-
-if ($ctx['universe'] === 'shop') {
-    echo "&lt;link rel='stylesheet' href='/universe/shop/assets/shop.css'&gt;";
-}
-
-This preserves full universe separation.
-
-Step 7: CDN & Reverse Proxy Compatibility
-Because Origin-Core uses fixed, deterministic paths:
-- CDNs can cache assets aggressively,
-- reverse proxies can distribute traffic,
-- browsers use long-lived cache entries safely.
-
-Deployments remain predictable across environments.
-
-Step 8: Minimal JavaScript Philosophy
-Origin-Core avoids large client-side frameworks by default. JavaScript is optional and applied only where necessary. Advantages include:
-- smaller bundles,
-- faster rendering,
-- fewer dependencies,
-- more reliable long-term maintenance.
-
-Apps requiring heavy front-end logic may add their own frameworks within module contexts.
-
-Step 9: Security Rules for Assets
-Assets must never:
-- include dynamic PHP execution,
-- leak secrets via inline scripts,
-- embed raw error traces,
-- be built from unsafe user input.
-
-Inline scripts are discouraged. External JS files improve security and simplify CSP enforcement.
-
-Step 10: CSP-Compatible Asset Delivery
-Layouts may enforce strict Content Security Policies:
-
-&lt;meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'"&gt;
-
-The deterministic asset layout makes CSP adoption trivial.
-
-Step 11: Image Optimization Strategy
-Images live in /assets/img and follow:
-- predictable naming,
-- optional WebP/AVIF variants,
-- optional lazy-loading via client attributes:
-
-&lt;img src="/assets/img/photo.webp" loading="lazy"&gt;
-
-No runtime image processing occurs inside Origin-Core.
-
-Step 12: Optional Module Asset Bundles
-Modules may ship self-contained bundles:
-
-/modules/payment/assets/payment.css
-/modules/payment/assets/payment.js
-
-Layouts must explicitly load them when module features are active.
-
-Step 13: No Runtime Asset Compilation
-Origin-Core does not compile assets at request time. All assets are static, making deployments:
-- fast,
-- predictable,
-- reproducible,
-- easy to audit.
-
-Step 14: Deployment Optimization (Optional)
-Production environments may use:
-- minified CSS/JS,
-- gzip or Brotli compression,
-- CDN edge caching,
-- hashed filenames for invalidation.
-
-These optimizations occur outside the core framework.
-
-Final Summary
-The Asset Pipeline & Front-End Delivery Model in Origin-Core prioritizes:
-- deterministic paths,
-- explicit loading,
-- zero automatic magic,
-- isolation between Universes,
-- stable long-term caching,
-- CDN compatibility,
-- minimal client-side footprint.
-
-By avoiding complex bundlers and hidden runtime transformations, Origin-Core delivers a clear, maintainable, and high-performance front-end pipeline that remains stable across deployments and easy to extend through modules or Universes.
+The Asset Pipeline & Front-End Delivery Model ensures deterministic asset generation, immutable delivery, reproducible builds, and stable client behavior across all environments. It guarantees predictable performance and integrity regardless of deployment configuration.
