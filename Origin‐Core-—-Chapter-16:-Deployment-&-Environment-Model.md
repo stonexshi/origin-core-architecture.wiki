@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 16: Deployment & Environment Model
-
 The Deployment & Environment Model defines how Origin-Core transitions from source state to operational state under controlled, deterministic conditions. Deployment is treated as an immutable transformation pipeline. The output of deployment must be identical across machines when provided the same inputs. Deployment artifacts, configuration overlays, caches, and runtime directories must not contain nondeterministic data except for timestamps and environment-assigned identifiers.
 
 Deployment begins with environment resolution. The system reads ORIGIN_ENV and domain overlays, then resolves environment identity before any bootstrap logic executes. Environment identity determines configuration sources, security policies, logging thresholds, cache rules, and module activation states. Deployment must fail immediately if environment resolution produces inconsistent or incomplete results.
