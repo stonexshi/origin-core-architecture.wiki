@@ -1,177 +1,27 @@
-The Deployment & Environment Model in Origin-Core defines how the framework remains stable, portable, and predictable across development, testing, staging, and production. Because Origin-Core avoids runtime metadata, global registries, dependency injection containers, and hidden auto-discovery, deployment becomes a simple file-level operation instead of a complex build pipeline. This chapter describes the exact principles and process that ensure a consistent environment regardless of server configuration.
+# Origin-Core — Chapter 16: Deployment & Environment Model
 
-Step 1: Filesystem-Based Deployment
-Origin-Core is deployed entirely by copying the filesystem. There is no build step, compilation phase, or framework bootstrap that alters files at runtime. The directory structure under /core, /universes, /modules, /assets, and /env is treated as authoritative. Deploying the application simply means syncing files to a server using rsync, Git, ZIP upload, or direct SSH copy. Because file paths are deterministic, the framework does not need environment variables to resolve locations.
+The Deployment & Environment Model defines how Origin-Core transitions from source state to operational state under controlled, deterministic conditions. Deployment is treated as an immutable transformation pipeline. The output of deployment must be identical across machines when provided the same inputs. Deployment artifacts, configuration overlays, caches, and runtime directories must not contain nondeterministic data except for timestamps and environment-assigned identifiers.
 
-Step 2: Strict Environment Separation
-All environment-specific configuration resides inside /env/<mode>.php. Typical modes include:
-env/dev.php
-env/prod.php
-env/test.php
+Deployment begins with environment resolution. The system reads ORIGIN_ENV and domain overlays, then resolves environment identity before any bootstrap logic executes. Environment identity determines configuration sources, security policies, logging thresholds, cache rules, and module activation states. Deployment must fail immediately if environment resolution produces inconsistent or incomplete results.
 
-Each file returns a pure PHP array containing:
-- database credentials,
-- cache settings,
-- debug flags,
-- asset versioning info,
-- feature toggles.
+Build artifacts must be generated through deterministic compilation steps. Any script producing variable output (such as timestamps, random salts, or machine-specific paths) must isolate nondeterministic fields behind stable abstractions. A deployment artifact must be binary-identical across repeated builds on the same revision. Artifacts containing non-reproducible fields must be eliminated from the build pipeline.
 
-Example:
+File-system layout must remain stable. Directories such as /core, /runtime, /storage/logs, /storage/cache, /public, and /configs must exist with predefined permissions. Deployment must not dynamically create unpredictable directory names or hashed file paths. Directory creation failures must produce deterministic error codes. Deployment must not modify source directories after initialization.
 
-return [
-  'debug' => false,
-  'db' => [
-    'host' => 'localhost',
-    'user' => 'root',
-    'pass' => '***',
-    'name' => 'app'
-  ]
-];
+Configuration loading is immutable after deployment. Once the system loads its environment profile, configuration cannot change during request processing. Writing, modifying, or injecting configuration values after bootstrap is prohibited. Deployment tools cannot modify configuration states after activation. Configuration updates require a complete redeployment or controlled environment switch.
 
-The framework loads a single mode at startup, never merges modes and never loads multiple files. This ensures no configuration bleed.
+Cache initialization occurs in a clean state. Deployment must clear stale or incompatible caches. The first request after deployment must regenerate filesystem caches deterministically. Regenerated caches must match checksums from previous identical deployments. Cache mismatches indicate nondeterministic initialization logic and must halt deployment.
 
-Step 3: Selecting the Active Environment
-The environment is chosen by a single constant defined in index.php:
+Static assets must be versioned. Deployment assigns unique version identifiers to asset bundles. Version identifiers must derive from source content, not from external runtime conditions. Asset lookup must follow immutable mapping tables. Browser caching must not depend on implicit expiration heuristics.
 
-define('OC_ENV', 'prod');
+Database migrations follow strictly ordered, deterministic migration scripts. Migrations cannot include conditional logic dependent on current database content. Each migration must be idempotent or explicitly irreversible. Deployment halts if migration order deviates from the expected sequence. Partial migrations must trigger rollback or full redeployment.
 
-Because the environment cannot change during execution, deployments remain stable and predictable even under load-balanced or multi-node setups.
+Module registration is static. Modules cannot appear or disappear dynamically during runtime. Deployment reads module manifests, registers available modules, validates version compatibility, and rejects modules with missing or mismatched API identifiers. Module registration failures must halt deployment before request flow activation.
 
-Step 4: No Environment Logic Inside Pages
-Pages cannot inspect the environment, cannot branch on dev vs prod, and cannot embed debug logic. This prevents environment-specific behavior from leaking into business logic.
+Rollback is a deterministic reverse transformation. Rolling back to a previous revision must restore configuration, caches, logs, and artifacts to a known-valid state. Rollback must not rely on partial deltas. A rollback operation must restore the system to a condition equivalent to a fresh deployment of the older revision. Rollback must not alter persistent user data except where migration rules define it explicitly.
 
-For example, this is forbidden:
+Runtime environment switching is controlled and restricted. Changing ORIGIN_ENV or domain overlays requires full redeployment. Live switching without redeployment is prohibited to prevent inconsistent states. Any attempt to modify system environment mid-execution must result in fallback to safe-mode with deterministic shutdown behavior.
 
-if (OC_ENV === 'dev') {
-   echo "Debug info";
-}
+Deployment logging is mandatory. Each deployment action must generate structured logs containing action identifiers, artifact hashes, environment identifiers, version metadata, and integrity results. Deployment logs must not contain secrets. Logs must remain machine-parseable for inspection and audit.
 
-Instead, debugging must occur in tools, not Pages. This keeps Pages deterministic and prevents production leaks.
-
-Step 5: Asset Environment Strategy
-Assets under /assets/ are served directly by the web server. Deployment rules:
-- Files are versioned using static names,
-- No build pipeline rewrites asset paths,
-- No bundler or minifier modifies output at runtime.
-
-A simple version stamp may be appended via ctx:
-
-<script src="/assets/app.js?v=123"></script>
-
-This prevents cache conflicts without complex tooling.
-
-Step 6: Database Migrations
-Because Origin-Core does not use ORMs or schema generators, migrations remain explicit. A migration is a SQL file under /migrations/ with a timestamped filename:
-
-20250101_add_users_table.sql
-20250103_add_index_order.sql
-
-Deploying a new environment requires:
-1) running SQL files manually, or
-2) using a simple migration runner script.
-
-This approach eliminates accidental schema drift and unpredictable ORM behavior.
-
-Step 7: Error Mode Differences
-In dev mode:
-- stack traces may be shown,
-- verbose error messages are allowed,
-- logging is more detailed.
-
-In prod mode:
-- errors are sanitized,
-- the Error Layout is used,
-- debugging output is fully suppressed.
-
-Because Pages cannot choose which behavior applies, the system avoids inconsistent error surfaces.
-
-Step 8: Deployment Process
-A typical deployment sequence is:
-
-1) Pull latest code:
-git pull origin main
-
-2) Install dependencies:
-composer install --no-dev
-
-3) Apply migrations:
-mysql < migrations/*.sql
-
-4) Clear OPcache:
-systemctl restart php-fpm
-
-5) Sync assets:
-rsync -avz assets/ /var/www/assets/
-
-6) Switch OC_ENV to prod:
-define('OC_ENV', 'prod');
-
-This process avoids side effects and ensures instant recovery from rollbacks.
-
-Step 9: Server Requirements
-Origin-Core requires only:
-- PHP 8.1+,
-- PDO extension,
-- a writable log directory,
-- OPcache for performance.
-
-There are no dependencies on:
-- Node.js,
-- Redis,
-- Supervisor,
-- Nginx modules,
-- containers.
-
-This makes deployment viable even on shared hosting or lightweight VPS environments.
-
-Step 10: Zero-Downtime Deployment
-Because deployment is filesystem-based, zero-downtime deploys are easy:
-- deploy to /releases/<timestamp>,
-- symlink /current → /releases/<timestamp>,
-- reload PHP-FPM,
-- remove old releases after a retention period.
-
-No running process is affected by the switch since stateless requests have no memory.
-
-Step 11: Rollback Strategy
-Rollback is as simple as:
-1) switching the symlink back to a previous release,
-2) restoring a backup of the database if migrations were destructive.
-
-Because the framework has no runtime state, old versions run immediately after rollback without additional cleanup.
-
-Step 12: Multi-Server Scaling
-All Nodes:
-- share the same codebase,
-- load the same env/prod.php,
-- do not share caches or global state.
-
-Load balancing is trivial:
-Node A, B, C all serve independent stateless requests. No coordination needed.
-
-Step 13: Deployment Safety Model
-The architecture prevents:
-- environment variables leaking into logic,
-- dev-mode behavior reaching production,
-- cross-node inconsistencies,
-- accidental mutation of configuration.
-
-Each environment remains self-contained.
-
-Step 14: Local Development Model
-In dev mode:
-- errors are visible,
-- profiler tools can be added,
-- asset changes appear immediately.
-
-Because no compilation or bundle step exists, development is instantaneous.
-
-Step 15: Final Deployment Philosophy
-Origin-Core treats deployment as:
-- a pure file sync,
-- a configuration switch,
-- a stateless execution restart.
-
-No runtime magic, no fragile pipelines, no environment surprises.
-
-This ensures stable long-term operations across all Universes and projects built on the framework.
+The Deployment & Environment Model guarantees that Origin-Core operates as a reproducible, environment-stable system. Deployment correctness requires deterministic artifacts, immutable configuration, stable file-system layout, strict migration sequencing, safe rollback paths, and consistent module registration. No subsystem may bypass deployment rules or perform environment mutation outside the controlled deployment pipeline.
