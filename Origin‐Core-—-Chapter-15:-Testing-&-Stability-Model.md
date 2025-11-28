@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 15: Testing & Stability Model
-
 The Testing & Stability Model defines the mandatory verification rules that ensure deterministic behavior across all Origin-Core components. All tests operate on pure, isolated units with no side effects. Test execution must never depend on environment state, request headers, cached artifacts, or timing variations. A test must produce identical results across multiple executions under identical input vectors.
 
 Unit tests validate Shared Components, pure functions, and algorithmic modules. Each test case defines a fixed input set and a fixed expected output set. Inputs must include edge cases, invalid values, and boundary ranges. Outputs must match exactly, including type, structure, and ordering. Shared Components must pass reproducibility tests confirming zero dependency on global state or environment variables.
