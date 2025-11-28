@@ -19,3 +19,8 @@ Module versioning is explicit. Module public APIs are versioned independently of
 Extension behavior must not break determinism. Extensions cannot record timestamps, random identifiers, or environment-specific fields unless encapsulated in stable structures. Extensions cannot introduce hidden dependencies. Removing an extension must not alter the functional correctness of module execution.
 
 The Extension & Module System ensures that optional capabilities integrate into Origin-Core without affecting core invariants. All module interactions follow deterministic execution rules, stable input-output schemas, and strict isolation boundaries. Extensions provide controlled augmentation without altering system behavior or degrading architectural stability.
+
+
+**Previous:** [Origin-Core — Chapter 12: Caching & Optimization Model](./Origin-Core-Chapter-12-Caching-&-Optimization-Model)  
+**Next:** [Origin-Core — Chapter 14: Asset Pipeline & Front-End Delivery Model](./Origin-Core-Chapter-14-Asset-Pipeline-&-Front-End-Delivery-Model)
+
