@@ -1,270 +1,181 @@
-# Origin-Core — Chapter 5: Request Flow
+The Layout System defines the full visual shell that surrounds every Page in Origin-Core. Pages focus on generating content and computing logic, while Layouts determine how this content appears inside a consistent, theme-aware, and secure HTML structure. The Layout System enforces separation of concerns, ensuring that business logic never leaks into presentation chrome.
 
-The Request Flow describes how Origin-Core processes every incoming HTTP request.  
-No frameworks, no middleware, no containers — just deterministic, transparent steps.
+---
 
-This chapter explains:
+## 1. Purpose of the Layout System
 
-- The full request lifecycle
-- How the router works
-- URL parameter mapping
-- Universe selection
-- Page resolution
-- Layout rendering
-- Where Shared Components join
-- Security invariants
-- Real end-to-end example
+Layouts serve three major purposes:
 
---------------------------------------------------------------------------
+1. Provide a consistent outer HTML document for all Pages.
+2. Apply global UI elements such as navigation bars, sidebars, headers, footers, and theme assets.
+3. Maintain clean separation between logic (Pages) and presentation (Layouts).
 
-## 1. Overview
+Pages never output an entire HTML document. They produce only content fragments. The Layout wraps these fragments inside a complete HTML frame.
 
-Origin-Core processes every request in this exact order:
+---
 
-1. Load core bootstrap  
-2. Load shared components  
-3. Parse URL parameters  
-4. Resolve Universe  
-5. Resolve Page  
-6. Execute Page logic  
-7. Render Layout  
-8. Output response  
+## 2. Directory Structure
 
-Nothing is hidden.  
-Nothing is automatically injected.  
-Everything is visible and auditable.
+All Layout files reside in the directory:
 
---------------------------------------------------------------------------
+- /core/layouts/
 
-## 2. Entry Point
+Typical files include:
 
-All requests enter through:
+- base.php  
+- clean.php  
+- admin.php  
+- auth.php  
+- error.php  
+- loader.php
 
-```
-/core/router.php
-```
+Each layout file defines exactly one layout function whose name corresponds to the file. For example:
 
-This file performs:
+- base.php → layout_base  
+- admin.php → layout_admin  
 
-- Universe selection  
-- Page selection  
-- Path resolution  
-- Page execution  
-- Layout rendering  
+This naming rule keeps the system deterministic and easy to maintain.
 
-The entire request pipeline fits in one file.
+---
 
---------------------------------------------------------------------------
+## 3. The Loader: use_layout
 
-## 3. URL Pattern
+The loader, located in /core/layouts/loader.php, provides the mechanism for selecting and executing a layout. Its conceptual signature is:
 
-Origin-Core uses two URL parameters:
+use_layout(name, html, ctx)
 
-```
-u = universe name  
-p = page name
-```
+Where:
 
-Example request:
+- name : string — the layout name such as “base” or “admin”
+- html : string — the fully rendered Page content
+- ctx  : array  — layout context such as title, language, theme, metadata
 
-```
-/?u=admin&p=dashboard
-```
+The loader sanitizes the name, loads the file, ensures the layout function exists, and then calls it. The result is the final HTML document delivered to the client.
 
-Maps to:
+---
 
-```
-/universes/admin/pages/dashboard.php
-```
+## 4. The Content Slot Principle
 
-Fallbacks:
+The Layout System is based on a simple but powerful rule:
 
-- Missing `u` → use `main`
-- Missing `p` → use `home`
+**Pages generate content. Layouts decide where content is placed.**
 
---------------------------------------------------------------------------
+This produces a clean layering:
 
-## 4. Universe Resolution
+- Pages output content such as forms, tables, or text.
+- Layouts provide the HTML skeleton including html, head, and body.
+- Layouts insert the Page’s content only in the content slot (usually inside the main element).
 
-Router logic:
+Because Pages do not control layout structure and Layouts do not understand Page logic, the system remains modular and predictable.
 
-```php
-declare(strict_types=1);
+---
 
-$u = $_GET['u'] ?? 'main';
-$universePath = ROOT . "/universes/$u";
+## 5. What a Layout Controls
 
-if (!is_dir($universePath)) {
-    $u = 'main';
-    $universePath = ROOT . "/universes/main";
-}
-```
+Layouts are responsible for:
 
-Universe rules:
+- The entire outer HTML document  
+- Global CSS and JS bundles  
+- Header, navigation bar, sidebars, and footer  
+- Theme variables such as light/dark mode  
+- Metadata including title, description, language, viewport  
+- Accessibility attributes (aria roles, lang attributes)
 
-- Universe must be a directory  
-- Invalid universe → gracefully fallback  
-- No registration system  
-- Create a folder → Universe instantly exists  
+Layouts DO NOT:
 
---------------------------------------------------------------------------
+- Query the database  
+- Access request globals  
+- Contain domain or business logic  
+- Render business-specific HTML  
 
-## 5. Page Resolution
+Layouts are pure rendering shells.
 
-Router logic:
+---
 
-```php
-$p = $_GET['p'] ?? 'home';
-$pageFile = "$universePath/pages/$p.php";
+## 6. Layout Context (ctx)
 
-if (!is_file($pageFile)) {
-    $pageFile = "$universePath/pages/home.php";
-}
-```
+Pages may pass a small set of sanitized values to layouts via ctx.  
+Examples of allowed ctx fields:
 
-Resolution rules:
+- title  
+- lang  
+- theme  
+- nav_active  
+- meta tags  
+- public user display name  
 
-- `p` maps directly to a PHP file  
-- Pages live only inside their Universe  
-- Invalid pages always fall back to `home.php`  
-- No routing tables or annotations  
+Forbidden:
 
---------------------------------------------------------------------------
+- raw database rows  
+- ORM models  
+- request parameters  
+- session internals  
+- secret values  
 
-## 6. Executing the Page
+Layouts must escape all ctx values before embedding them into HTML.
 
-Router executes:
+---
 
-```php
-require $pageFile;
-```
+## 7. Standard Layout Types
 
-At this point:
+### Base Layout  
+The common layout for most Pages. Provides navigation, footer, global assets, and the basic HTML structure.
 
-- Page runs its business logic  
-- Page sets metadata (`$title`, `$description`)  
-- Page prepares `$data` or `$content`  
-- Page decides which Layout to load  
+### Clean Layout  
+Minimal structure with no navigation or heavy chrome. Used for documentation and legal pages.
 
-No middleware.  
-No filters.  
-No automatic dependency injection.
+### Auth Layout  
+Centered card layout for login, signup, and password reset.
 
---------------------------------------------------------------------------
+### Admin Layout  
+Dashboard-style layout with a sidebar, top bar, and content area. For administrative and monitoring interfaces.
 
-## 7. Layout Rendering
+### Error Layout  
+A safe fallback layout that renders 4xx/5xx pages without revealing sensitive stack traces or system details.
 
-Pages finish with:
+---
 
-```php
-require __DIR__ . '/../layouts/main.php';
-```
+## 8. Security Considerations
 
-Layouts automatically receive all variables previously defined:
+Layouts form part of the final rendering boundary. They must follow strict rules:
 
-- `$title`
-- `$description`
-- `$data`
-- `$content` (if buffering is used)
-- any custom Page variables
+- Escape all dynamic values  
+- Never include raw stack traces in production  
+- Avoid inline scripts that use dynamic data  
+- Stay compatible with Content Security Policies  
+- Do not read from global request variables  
+- Do not leak internal debugging information  
 
-This is native PHP scoping — simple and deterministic.
+The Error Layout is especially important for safe failure modes.
 
---------------------------------------------------------------------------
+---
 
-## 8. Shared Components in the Flow
+## 9. Best Practices for Layout Design
 
-Before Universe/Page resolution, router loads:
+- Keep layouts between 50–200 lines for readability  
+- Extract partials (header, sidebar, footer) if they grow large  
+- Put shared assets in the layout, not inside Pages  
+- Let Pages compute logic; Layouts only place content  
+- Keep ctx minimal and sanitized  
+- Maintain visual consistency across universes  
 
-```
-/core/loader.php
-```
+A well-designed layout ensures that all Pages feel coherent regardless of which Universe they belong to.
 
-This auto-loads:
+---
 
-```
-/core/components/*.php
-```
+## 10. Rendering Pipeline Summary
 
-Meaning every Page has immediate access to:
+1. A Page receives the request and computes data.  
+2. The Page produces final content HTML.  
+3. The Page returns metadata including layout name and ctx.  
+4. The renderer calls use_layout with content and ctx.  
+5. The Layout wraps the Page’s content and produces the final HTML document.  
+6. The document is delivered to the user.
 
-```
-geo_distance()
-sec_token()
-format_bytes()
-detect_device()
-```
+This pipeline guarantees separation between logic and presentation while keeping universes fully isolated.
 
-No import statements, no namespaces.
+---
 
---------------------------------------------------------------------------
+## 11. Final Summary
 
-## 9. Full Lifecycle Example
-
-Request:
-
-```
-/?u=admin&p=stats
-```
-
-Execution steps:
-
-1. index.php loads router  
-2. loader.php loads Shared Components  
-3. u=admin → resolve Universe  
-4. p=stats → resolve Page  
-5. Load `/universes/admin/pages/stats.php`  
-6. Page computes statistics  
-7. Page sets `$data`  
-8. Page loads `admin.php` layout  
-9. Layout renders HTML  
-10. Output sent to browser  
-
-Every step is discrete and visible.
-
---------------------------------------------------------------------------
-
-## 10. Security Invariants
-
-Origin-Core enforces several non-negotiable rules:
-
-✔ Universes cannot access each other  
-✔ Layouts cannot perform business logic  
-✔ Shared components cannot read `$_GET` / `$_POST` / `$_SERVER`  
-✔ Router never uses raw input for paths  
-✔ No dynamic includes from user input  
-✔ No cross-universe routing  
-✔ Default fallbacks always safe  
-
-Security is a side effect of simplicity.
-
---------------------------------------------------------------------------
-
-## 11. Anti-Patterns (Never Do This)
-
-❌ Using user input as a filename  
-❌ SQL queries inside layouts  
-❌ Loading pages across universes  
-❌ Templating engines inside components  
-❌ Storing state inside Shared Components  
-❌ Overriding router logic with conditions  
-❌ Creating complex routing systems  
-
-Origin-Core = clarity > cleverness.
-
---------------------------------------------------------------------------
-
-## 12. Summary
-
-- Router resolves Universe and Page  
-- Page executes logic  
-- Layout renders HTML  
-- Shared Components provide computation  
-- Flow is deterministic, auditable, and framework-free  
-
-This is the foundation for all Universes inside Origin-Core.
-
---------------------------------------------------------------------------
-
-Next Chapter:  
-**Origin-Core — Chapter 6: Universe Security Model**
+The Layout System is the structural foundation of Origin-Core’s presentation layer. It defines the consistent outer frame for every Page, centralizes global UI components, and enforces strict separation from business logic. By keeping Layouts pure, stateless, and deterministic, Origin-Core achieves clean architecture, maintainable universes, predictable rendering, and strong security boundaries throughout the system.
