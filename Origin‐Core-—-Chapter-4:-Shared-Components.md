@@ -1,5 +1,5 @@
 The Shared Components System is the reusable computation layer of Origin-Core.  
-Pages handle request logic, Layouts handle rendering, and Shared Components provide **stateless, deterministic business logic** shared across all Universes.
+Pages handle request logic, Layouts handle rendering, and Shared Components provide stateless, deterministic business logic shared across all Universes.
 
 This chapter explains:
 
@@ -31,7 +31,7 @@ Shared Components must follow these principles:
 ✔ Pure functions  
 ✔ No HTML output  
 ✔ No request superglobals  
-✔ No dependency on Universes
+✔ No dependency on Universes  
 
 Examples:
 
@@ -76,27 +76,28 @@ foreach ($files as $f) {
 
 This ensures:
 
-- Every Universe can use all components
-- No manual includes needed
-- Predictable loading order
-- Zero boilerplate
+- Every Universe can use all components  
+- No manual includes needed  
+- Predictable loading order  
+- Zero boilerplate  
 
 --------------------------------------------------------------------------
 
 ## 4. Component Design Rules
 
-### ✔ Rule 1 — Stateless  
+✔ **Rule 1 — Stateless**  
 No global state, no cached memory.
 
-### ✔ Rule 2 — Pure Functions  
+✔ **Rule 2 — Pure Functions**  
 Input → Output  
 No side effects.
 
-### ✔ Rule 3 — No HTML  
+✔ **Rule 3 — No HTML**  
 Components must not echo UI.
 
-### ✔ Rule 4 — No Request Superglobals  
+✔ **Rule 4 — No Request Superglobals**  
 Forbidden:
+
 ```
 $_GET
 $_POST
@@ -105,7 +106,7 @@ $_SERVER
 
 All data must be explicitly passed.
 
-### ✔ Rule 5 — No Universe-Dependent Logic  
+✔ **Rule 5 — No Universe-Dependent Logic**  
 Components must not load any `/universes/...` file.
 
 --------------------------------------------------------------------------
