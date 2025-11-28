@@ -1,102 +1,21 @@
-The Configuration & Environment Model in Origin-Core defines how runtime settings, environment variables, and system-level options are loaded and applied without creating global mutable state or introducing hidden dependencies. Configuration is intentionally simple, static, and read-only. This ensures that all Universes operate predictably while maintaining strict separation of concerns.
+The Configuration & Environment Model defines how Origin-Core adapts its behavior across development, staging, production, and multi-domain deployment scenarios. Its purpose is to centralize all configuration decisions, eliminate hard-coded values scattered across Universes, and ensure that every environment behaves predictably and consistently. This model empowers the system to react to different runtime contexts without modifying code, preserving the integrity of the architecture while enabling flexibility in deployment strategies.
 
-Step 1: Centralized Environment Loading
-Environment variables are loaded once at bootstrap from sources such as:
+Configuration in Origin-Core is declarative. Instead of embedding values inside PHP files, the system reads from structured configuration sources such as environment variables, .env maps, or server-level definitions. Each configuration entry is strictly typed, validated, and sanitized before entering the runtime pipeline. This ensures that misconfigured values cannot reach business logic or silently break behavior. The configuration loader normalizes all input, converting raw strings into stable internal formats and exposing them through deterministic accessor functions. This prevents subtle bugs caused by inconsistent configuration formats across environments.
 
-/core/env.php
-.env (optional)
-server-level environment variables
+The environment layer defines the behavioral personality of the system. Development environments enable verbose logging, relaxed caching rules, detailed error reporting, and hot-reload patterns. Staging environments simulate production behavior with increased observability and deterministic data seeding. Production environments enforce strict performance constraints, minimal verbosity, hardened security rules, and locked-down error visibility. Each environment is identified at bootstrap time and influences the behavior of Universes, Pages, Modules, and Shared Components. This model ensures that code does not need environment-specific branches; configuration expresses the differences instead.
 
-Example env loader:
+One key principle is that configuration flows downward, never upward. Universes, Pages, and Modules may consume configuration, but they never modify it. This prevents runtime mutations that could destabilize system behavior. The configuration state is immutable once loaded, guaranteeing reproducibility of execution. Immutable configuration ensures that each request experiences a coherent and consistent environment, eliminating unpredictable side effects caused by dynamic modification of system settings.
 
-function core_env(string $key, $default = null) {
-    static $env = null;
-    if ($env === null) {
-        $env = require __DIR__ . '/env.php';
-    }
-    return $env[$key] ?? $default;
-}
+The environment model also governs secrets and sensitive parameters. These values are kept outside the codebase and injected through secure environment mechanisms. The system prevents accidental exposure by restricting how secrets can be accessed and logged. Any component attempting to log or display sensitive configuration triggers a defensive fallback, ensuring both operational safety and compliance with security principles. Secrets are available only where strictly required and never propagate into shared layers or user-facing logic.
 
-This ensures configuration is resolved deterministically with no dynamic mutation at runtime.
+Domain-specific configuration is another dimension of the model. Multi-domain installations may assign different behavior profiles to each domain: separate languages, branding, routing rules, logging verbosity, or database clusters. Origin-Core resolves domain identity at the very beginning of request handling, applying domain-local configuration overlays that extend or override base configuration. This allows one installation to support multiple universes of behavior while maintaining isolation and stability. Each domain behaves as a self-contained world with its own environment identity.
 
-Step 2: Read-Only Environment Rules
-Environment values must remain immutable during request execution. Pages, Universes, and shared components may read configuration, but they cannot change it. This prevents inconsistent behavior or configuration drift.
+Configuration scoping maintains clear boundaries. Global configuration defines system-wide settings such as caching backends, log paths, or environment names. Universe-level configuration controls routing behavior, access rules, and localization defaults. Module-level configuration defines operational thresholds, timeout windows, feature toggles, and algorithmic choices. Page-level configuration handles lightweight adjustments such as rendering modes or interface flags. This hierarchical approach avoids bloated configuration objects and ensures every component receives only what it needs.
 
-Step 3: Per-Environment Modes
-The system supports multiple high-level modes:
+A central feature of the model is deterministic bootstrapping. Before any Universe is resolved, the bootstrap sequence loads configuration, validates it, applies environment overlays, binds domain-level adjustments, initializes logging, and prepares shared infrastructure. This deterministic sequence ensures that all Universes operate with a fully-initialized configuration context. No component may bypass this sequence or access configuration prematurely. This guarantees stability and eliminates initialization-order bugs.
 
-APP_ENV=production
-APP_ENV=staging
-APP_ENV=development
+The model also supports feature flags and progressive rollouts. These flags are defined in configuration, evaluated through pure logic, and do not depend on user-specific conditions unless explicitly designed to do so. This allows developers to enable experimental features in staging, activate partial rollouts for specific domains, or toggle behaviors without redeploying code. Feature flags follow a consistent naming convention and type structure to avoid misinterpretation and enable automated tooling to verify correctness.
 
-Mode selection influences:
+The Configuration & Environment Model supports introspection for debugging and operational monitoring. A safe introspection endpoint may expose non-sensitive configuration fingerprints, environment identities, and version metadata without exposing secrets. This enables administrators to verify deployment states, confirm environment transitions, and diagnose configuration-related issues. The introspection layer is read-only, ensuring that no external interaction can mutate configuration states.
 
-- error visibility  
-- logging verbosity  
-- caching behavior  
-- security strictness  
-- debugging tools availability  
-
-Example usage:
-
-if (core_env('APP_ENV') === 'production') {
-    ini_set('display_errors', '0');
-}
-
-Step 4: No Global Config Objects
-Origin-Core does not use global configuration registries or mutable container objects. All configuration is accessed through static loader functions such as core_env(). This prevents accidental cross-Universe contamination.
-
-Step 5: Lightweight Configuration Files
-Configuration files under /core are simple PHP arrays. Example:
-
-return [
-    'db_host' =&gt; '127.0.0.1',
-    'db_name' =&gt; 'origin',
-    'db_user' =&gt; 'root',
-    'db_pass' =&gt; '',
-];
-
-This keeps configuration fully compatible with opcode caching, improving performance in production.
-
-Step 6: Universe-Specific Configuration
-A Universe may define a local config file:
-
-/universe/shop/config.php
-/universe/admin/config.php
-
-Pages inside that Universe load it explicitly:
-
-$config = require __DIR__ . '/config.php';
-
-This ensures complete isolation between Universes and avoids shared accidental dependencies.
-
-Step 7: Secure Secrets Management
-Secrets such as API keys must never appear in Page code. They belong in environment configuration, not in version-controlled files. During production deployments, secrets may come from:
-
-- server environment variables  
-- deployment injectors  
-- encrypted secrets files  
-
-Pages may read them via core_env(), ensuring safe boundaries.
-
-Step 8: Deterministic Database Configuration
-Database credentials are resolved once at bootstrap. Example:
-
-$pdo = new PDO(
-    'mysql:host=' . core_env('DB_HOST') . ';dbname=' . core_env('DB_NAME'),
-    core_env('DB_USER'),
-    core_env('DB_PASS'),
-    [PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION]
-);
-
-This prevents Universes from altering connection parameters.
-
-Step 9: No Runtime Mutations
-Origin-Core strictly prohibits code such as:
-
-core_env('APP_ENV', 'development'); // ❌ not allowed
-
-Configuration is read-only and must not be overwritten.
-
-Step 10: Environment-Based Feature Flags (Optional)
-Features may be toggled
+Through strict immutability, layered scoping, deterministic bootstrapping, and secure environment separation, the Configuration & Environment Model serves as the backbone of Origin-Core’s adaptability. It ensures that the system behaves consistently across all deployment scenarios, scales into multi-domain infrastructures, and remains secure against configuration-related faults. This model maintains clarity, predictability, and long-term stability in every layer of the architecture, enabling rapid iteration without sacrificing structural integrity.
