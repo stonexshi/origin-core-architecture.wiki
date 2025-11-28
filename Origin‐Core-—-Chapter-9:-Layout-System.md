@@ -5,3 +5,8 @@ Layouts cannot modify Page output semantics or introduce dynamic behavior. They 
 Layouts must produce identical rendering under identical inputs. Rendering variation based on language, domain, or theme must rely solely on static configuration overlays resolved at bootstrap.
 
 Layouts must not handle errors except by applying error-specific wrappers. Layout definitions must remain immutable and version-controlled, ensuring consistent output across all nodes and environments.
+
+
+**Previous:** [Origin-Core — Chapter 8: Universe Security Model](./Origin-Core-Chapter-8-Universe-Security-Model)  
+**Next:** [Origin-Core — Chapter 10: Logging Architecture](./Origin-Core-Chapter-10-Logging-Architecture)
+
