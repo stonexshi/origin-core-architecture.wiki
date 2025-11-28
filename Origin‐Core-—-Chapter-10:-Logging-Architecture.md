@@ -1,5 +1,3 @@
-# Origin-Core — Chapter 10: Logging Architecture
-
 Logging is a deterministic, component-agnostic subsystem. All Universes, Pages, Modules, Layouts, and Shared Components emit log events through a unified interface. Logging operations are non-blocking and do not alter execution flow. All log entries conform to a strict structured schema containing timestamp, component identifier, severity, request identifier, and payload. Log payloads are key-value maps and cannot contain arbitrary free-form text. Logging does not store secrets, dynamic configuration, or sensitive tokens.
 
 The logging subsystem performs append-only writes to rotating files. Rotation occurs based on size thresholds and environment configuration. Log files are immutable after rotation. Failure to write logs triggers silent fallback to an in-memory ring buffer with fixed capacity; overflow discards the oldest entries. Logging never raises exceptions and never interferes with control flow.
