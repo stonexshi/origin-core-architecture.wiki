@@ -5,3 +5,8 @@ Pages cannot mutate environment configuration, perform dynamic routing, or overr
 Pages must not perform rendering. They return structured payloads that Layouts convert into final HTML or JSON. Pages cannot generate side effects, write to configuration, manage session state, or perform unauthorized IO. Pages may call Shared Components for computation and Modules for optional capabilities.
 
 Page behavior must remain stable across repeated runs. Under identical input conditions, the Page must return identical output structures except for request identifiers and timestamps. Page definitions must remain static and version-controlled.
+
+
+**Previous:** [Origin-Core — Chapter 3: Universe System](./Origin-Core-Chapter-3-Universe-System)  
+**Next:** [Origin-Core — Chapter 5: Shared Components System](./Origin-Core-Chapter-5-Shared-Components-System)
+
