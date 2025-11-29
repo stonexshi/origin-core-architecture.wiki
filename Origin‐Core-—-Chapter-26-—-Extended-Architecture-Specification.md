@@ -206,5 +206,6 @@ but a **self-consistent execution universe**.
 
 
 Previous: Origin-Core — Chapter 25: System Validation Model  
-Next: (End of Specification)
+Next: Origin-Core — Chapter 27: Integration with Hexagonal, DDD, and Modern Architectures
+
 
