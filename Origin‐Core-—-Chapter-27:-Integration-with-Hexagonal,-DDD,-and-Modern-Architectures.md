@@ -185,4 +185,6 @@ Origin-Core becomes a meta-architecture capable of hosting multiple internal dom
 
 ---
 
-# End of Chapter 27
+Previous: Origin-Core — Chapter 26: Extended Architecture Specification  
+Next: Origin-Core — Chapter 28: Execution Determinism Proofs
+
