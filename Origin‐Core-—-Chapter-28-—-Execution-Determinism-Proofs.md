@@ -143,4 +143,6 @@ Thus the system satisfies:
 
 ---
 
-# End of Chapter 28
+Previous: Origin-Core — Chapter 27: Integration with Hexagonal, DDD, and Modern Architectures  
+Next: Origin-Core — Chapter 29: Universe Isolation Mathematical Model
+
