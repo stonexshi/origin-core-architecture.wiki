@@ -126,5 +126,7 @@ System-wide conformance validation:
 75. Remove caches, logs, and temporary files. System must fully rebuild into a consistent operational state.
 
 
-**Previous:** [Origin-Core — Chapter 24: Future Roadmap & Design Philosophy](./Origin-Core-Chapter-24-Future-Roadmap-&-Design-Philosophy)
+Previous: Origin-Core — Chapter 24: Future Roadmap & Design Philosophy  
+Next: Origin-Core — Chapter 26: Extended Architecture Specification
+
 
