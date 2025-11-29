@@ -115,4 +115,6 @@ This ensures that Origin-Core remains structurally stable under expansion.
 
 ---
 
-# End of Chapter 29
+Previous: Origin-Core — Chapter 28: Execution Determinism Proofs  
+Next: (End of Specification)
+
