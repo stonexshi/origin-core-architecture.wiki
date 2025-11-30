@@ -37,7 +37,7 @@ Every component—Universes, Pages, Layouts, Modules, Shared Components, routing
    - *（中文版：与六边形架构、DDD 及现代架构体系的集成规范）*  
 28. **Execution Determinism Proofs**  
 29. **Universe Isolation Mathematical Model**
-
+30. **The Intelligence Layer**
 
 ---
 
