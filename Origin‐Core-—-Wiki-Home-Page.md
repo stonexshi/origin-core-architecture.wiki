@@ -38,11 +38,10 @@ Every component—Universes, Pages, Layouts, Modules, Shared Components, routing
 28. **Execution Determinism Proofs**  
 29. **Universe Isolation Mathematical Model**
 30. **The Intelligence Layer**
+      *(中文版：The Intelligence Layer（智能层）)*
 
 ---
 
-## Additional Translations
-- Chapter 26 — Extended Architecture Specification（中文）
 
 ---
 
