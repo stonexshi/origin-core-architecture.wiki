@@ -115,6 +115,8 @@ This ensures that Origin-Core remains structurally stable under expansion.
 
 ---
 
-Previous: Origin-Core — Chapter 28: Execution Determinism Proofs  
-Next: (End of Specification)
+
+**Previous:** [Execution Determinism Proofs](./Execution-Determinism-Proofs)  
+**Next:** [The Intelligence Layer](./The-Intelligence-Layer)
+
 
